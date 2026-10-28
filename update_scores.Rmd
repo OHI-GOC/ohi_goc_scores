@@ -6,18 +6,18 @@ output:
     toc_float: true
 ---
 
-This document updates the scores. The first step reads the layer list, saves it as `layers.csv`, and lists any file path that does not open.
+This document updates the scores. The first step reads the layer list and copies each usable csv into `layers/`, named with its layer id (`layers/cw_status.csv`).
 
 The layer list is a Google sheet. One row is one csv file. Fill these columns:
 
 | Column | What to enter |
 |---|---|
 | `name` | Short label |
-| `layer` | Short id, with no spaces |
+| `layer` | Short id, with no spaces. This becomes the copied file name. |
 | `layer_type` | What the file is for, such as status, trend, pressure, or resilience |
 | `file_path` | Folder that holds the csv |
 | `file` | File name, including `.csv` |
-| `ingest_t.f` | `TRUE` to use the file, `FALSE` to skip it |
+| `ingest_t.f` | `TRUE` to copy the file, `FALSE` to skip it |
 | `name_data_fld` | Column in the csv that holds the values |
 | `units` | Units of that column |
 | `description` | One sentence on what the file contains |
@@ -26,77 +26,16 @@ The layer list is a Google sheet. One row is one csv file. Fill these columns:
 library(tidyverse)
 library(here)
 
-sheet_url <- paste0(
-  "https://docs.google.com/spreadsheets/d/",
-  "1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ",
-  "/export?format=csv&gid=0"
-)
+source(here("functions", "sync_layers.R"))
+
+layers_url <- "https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ/edit?gid=0#gid=0"
 ```
 
-## Read the layer list
+## Sync the layers
 
-```{r read-layers}
-layers <- read_csv(sheet_url, show_col_types = FALSE)
+`sync_layers()` writes `layers.csv` from the sheet. It copies each row with a working path to `layers/{layer}.csv`. The table below is every row that was not copied.
 
-expected_columns <- c(
-  "name", "layer", "layer_type", "file_path", "file",
-  "ingest_t.f", "name_data_fld", "units", "description"
-)
-
-missing_columns <- setdiff(expected_columns, names(layers))
-
-if (length(missing_columns) > 0) {
-  stop(
-    "The Google sheet is missing these columns: ",
-    paste(missing_columns, collapse = ", "),
-    call. = FALSE
-  )
-}
-
-if (nrow(layers) == 0) {
-  message("The Google sheet has no layers yet. layers.csv will contain only the column names.")
-}
-
-layers
-```
-
-## Save layers.csv
-
-```{r save-layers}
-layers_path <- here("layers.csv")
-write_csv(layers, layers_path)
-
-message("Saved ", nrow(layers), " rows to ", layers_path)
-```
-
-## Files with incorrect links
-
-Rows with `ingest_t.f` set to `FALSE` are left out of this check. Every other row is listed here when `file_path` and `file` do not open a csv.
-
-```{r check-links}
-link_check <- layers %>%
-  mutate(
-    ingest = !str_to_lower(as.character(ingest_t.f)) %in% c("false", "f", "no", "0"),
-    path = path.expand(file.path(file_path, file)),
-    problem = case_when(
-      !ingest ~ "skipped",
-      is.na(file_path) | file_path == "" | is.na(file) | file == "" ~ "file_path or file is blank",
-      !file.exists(path) ~ "file not found",
-      TRUE ~ "ok"
-    )
-  )
-
-missing_links <- link_check %>%
-  filter(problem != "ok", problem != "skipped") %>%
-  select(layer, name, file_path, file, path, problem)
-
-if (nrow(layers) == 0) {
-  message("No file links to check yet.")
-} else if (nrow(missing_links) == 0) {
-  message("All ", sum(link_check$problem == "ok"), " file links are correct.")
-} else {
-  message(nrow(missing_links), " file link(s) need to be fixed:")
-}
-
+```{r sync-layers}
+missing_links <- sync_layers(layers_url)
 missing_links
 ```
