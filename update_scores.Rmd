@@ -6,9 +6,31 @@ output:
     toc_float: true
 ---
 
-This document updates the scores. The first step reads the layer list and copies each usable csv into `layers/`, named with its layer id (`layers/cw_status.csv`).
+This document updates the OHI Gulf of California scores.
 
-The layer list is a Google sheet. One row is one csv file. Fill these columns:
+# STEP 1: Source functions and outside data
+
+```{r setup}
+library(tidyverse)
+library(here)
+
+# Read every function in functions/.
+function_files <- list.files(here("functions"), pattern = "\\.R$", full.names = TRUE)
+for (function_file in function_files) {
+  source(function_file)
+}
+
+# Data layers used for scores
+layers_url <- "https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ/edit?gid=0#gid=0"
+
+# Describes the years of data associated with each scenario
+scenario_url <- "https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ/export?format=csv&gid=1426855648"
+```
+
+# STEP 2: Get data
+
+## Data layers
+The layer list is a Google sheet, and includes these columns:
 
 | Column | What to enter |
 |---|---|
@@ -22,20 +44,87 @@ The layer list is a Google sheet. One row is one csv file. Fill these columns:
 | `units` | Units of that column |
 | `description` | One sentence on what the file contains |
 
-```{r setup}
-library(tidyverse)
-library(here)
 
-source(here("functions", "sync_layers.R"))
+`sync_layers()` reads the data layer list and writes `layers.csv`. For each row with `ingest_t.f` set to `TRUE` and a file that can be read, it copies the csv into `layers/`, named with its layer id (`layers/cw_status.csv`). A row set to `FALSE` is skipped on purpose.
 
-layers_url <- "https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ/edit?gid=0#gid=0"
-```
+A score file is saved as `rgn_id`, `year`, and `score`. The score column is the field named in `name_data_fld`. Region ids are rewritten in the region-key form: `Region_1` and `region 1` both become `region_1`. All nine regions, `region_1` through `region_9`, are written for every year from the first year through the last year. A region that was missing from the file is saved with `score` `NA`. A weights file is the exception: it keeps `w_fisheries` and `w_mariculture` instead of a `score` column, and missing region-years are saved as `NA` weights.
 
-## Sync the layers
+The function also adds two columns to `layers.csv`. `data_range` is the lowest and highest value in the score column, for example `69.4-99`. Rows added with `score` `NA` are not part of that range. A weights file has no score column, so `data_range` is left blank. `year_range` is the first and last year, for example `2017-2024`.
 
-`sync_layers()` writes `layers.csv` from the sheet. It copies each row with a working path to `layers/{layer}.csv`. The table below is every row that was not copied.
+**NOTE: The table below is every row that was meant to be copied but was not. Check it. A row with `ingest_t.f` set to `FALSE` is not listed.**
 
 ```{r sync-layers}
 missing_links <- sync_layers(layers_url)
+```
+
+```{r sync-warning, results='asis', echo=FALSE}
+not_found <- missing_links %>% filter(problem == "file not found")
+if (nrow(not_found) > 0) {
+  large_warning(paste0(
+    "Files listed in layers.csv were not found: ",
+    paste(not_found$layer, collapse = ", "),
+    ". This needs to be fixed."
+  ))
+}
+```
+
+```{r sync-table}
 missing_links
+```
+
+## Scenario years
+
+Each row of the scenario sheet says which data year a layer uses for a scenario year. A blank data year means that scenario year has no score. Those rows are saved to `scenario_data_years.csv`. `scores.csv` keeps the scenario year only, because one goal can use several data years.
+
+**NOTE: The table below is every layer id that is in one list but not the other. The two spreadsheets should list the same layers. Check this output.**
+
+```{r scenario-years}
+layer_check <- sync_scenario_years(scenario_url)
+```
+
+```{r scenario-warning, results='asis', echo=FALSE}
+missing_from_scenario <- layer_check %>%
+  filter(problem == "in layers.csv but not in the scenario sheet")
+
+if (nrow(missing_from_scenario) > 0) {
+  large_warning(paste0(
+    "Layers in layers.csv were not found in the scenario sheet: ",
+    paste(missing_from_scenario$layer, collapse = ", "),
+    ". This needs to be fixed."
+  ))
+}
+```
+
+```{r scenario-table}
+layer_check
+```
+
+# STEP 3: Calculate goal scores (trend and status)
+
+A function calculates each goal's status and trend. The function finds the layer ids in `layers.csv` and opens the copied files in `layers/`.
+
+The scenario table supplies the data year for each scenario year. The function walks one region at a time, then one scenario year at a time. For each of those it looks up the data year, then the score in that data year.
+
+The trend is the average yearly percent change in those scenario-year status scores. With `n_trend_years = 5`, the window is the scenario year and the 4 years before it. A linear model estimates the slope of `score ~ year`. The trend is that slope divided by the oldest score in the window, times 100. Scores that are `NA` are left out of the fit. The trend is `NA` when fewer than 3 scores are available, or when the oldest score is 0.
+
+Each goal function returns one status row and one trend row for every region and scenario year. The columns are `rgn_id`, `scenario_year`, `goal`, `dimension`, `score`, and `n_years`. `n_years` is blank on a status row. On a trend row it is the number of scores that went into that window. Writing `scores.csv` replaces the file.
+
+## Food provisioning
+
+`score_fp()` reads three layers from `layers.csv` and opens the copies in `layers/`. If one of them is missing, the function returns no rows. The chunk below still writes that empty result to `scores.csv`, which replaces the file.
+
+| `layer` | What it is |
+|---|---|
+| `fp_fisheries` | Fisheries score. |
+| `fp_mariculture` | Mariculture score. |
+| `fp_weights` | Weighting the contribution of Fisheries and Mariculture to the food provisioning goal. The file must contain `w_fisheries` and `w_mariculture`. |
+
+When both FIS and MAR have a score, the FP status is fisheries × `w_fisheries` plus mariculture × `w_mariculture`. When a region has only one of those scores, the FP status is that score. `scores.csv` records each of FP, FIS, and MAR twice under `dimension`: once as `status` and once as `trend`. 
+
+```{r score-fp}
+fp_scores <- score_fp(n_trend_years = 5)
+write_csv(fp_scores, here("scores.csv"))
+
+fp_scores %>% count(goal, dimension)
+fp_scores %>% filter(dimension == "trend")
 ```
