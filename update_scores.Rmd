@@ -15,7 +15,8 @@ library(tidyverse)
 library(here)
 
 ## Current year being run, populates csvs with this year if no year is identified.
-scenario_year <- 2026 
+scenario_year <- 2025
+start_scenario_year <- 2018
 
 # Read every function in functions/.
 function_files <- list.files(here("functions"), pattern = "\\.R$", full.names = TRUE)
@@ -28,19 +29,21 @@ layers_url <- "https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh
 
 # Describes the years of data associated with each scenario
 scenario_url <- "https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ/export?format=csv&gid=1426855648"
+
 ```
 
-# STEP 2: Get data
+# STEP 2: Get data and check
 
 ## Save data layers
 The `sync_layers()` function reads in the data layers csv (a google sheet: https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ/edit?gid=0#gid=0), and then:
+ - deletes all the current csv's in the local layers folder
  - saves a local copy of the google sheet (layers.csv)
  - identifies the location of each data layer (based on the file_path and file_name)
  - returns warnings if data layer is not found or there are other issues
  - copies and saves a standardized version of each layer to the local layers folder. Standardization includes: 1) standardizing column names to rgn_id,year,score, 2) standardizing the rgn_id names, 3)  adding a year column and populating with the scenario year if there is no year column, 4) adding a column with the layer id, 5) adding all region/years and populating with NA for score, 6) rounding all scores to 2 decimal places.
 
 
-**NOTE: The table below is every row that was meant to be copied but was not. Check it. A row with `ingest_t.f` set to `FALSE` is not listed.**
+**NOTE: The output from this function is every row that was meant to be copied but was not. Check it. A row with `ingest_t.f` set to `FALSE` is not listed.**
 
 ```{r sync-layers}
 sync_layers(layers_url)
@@ -54,64 +57,119 @@ layers <- read_csv(here("layers.csv"), show_col_types = FALSE)
 setdiff(paste0(layers$layer_id, ".csv"), list.files(here("layers")))
 ```
 
-```{r}
+Checking for layers that may have out of range data.
 
+`describe_layers()` reads each saved layer and adds `years` and `score_range` to `layers.csv`. 
+
+The table flags a status layer when a score is outside 0 to 100, or when no score rises above 1. A trend layer is flagged only when every score stays inside -1 to 1. A weights layer is listed with its score range only.
+
+```{r describe-layers}
+
+describe_layers()
 
 ```
 
 ## Scenario years
 
-Each row of the scenario sheet says which data year a layer uses for a scenario year. A blank data year means that scenario year has no score. Those rows are saved to `scenario_data_years.csv`. `scores.csv` keeps the scenario year only, because one goal can use several data years.
+The scenario_data_years csv describes which year of data to use for each scenario year. 
 
-**NOTE: The table below is every layer id that is in one list but not the other. The two spreadsheets should list the same layers. Check this output.**
+**NOTE: The table lists layer ids that are in one spreadsheet but not the other or when a data year is not actually in the data. These issues need to be checked.**
 
 ```{r scenario-years}
-layer_check <- sync_scenario_years(scenario_url)
+sync_scenario_years(scenario_url)
 ```
 
-```{r scenario-warning, results='asis', echo=FALSE}
-missing_from_scenario <- layer_check %>%
-  filter(problem == "in layers.csv but not in the scenario sheet")
-
-if (nrow(missing_from_scenario) > 0) {
-  large_warning(paste0(
-    "Layers in layers.csv were not found in the scenario sheet: ",
-    paste(missing_from_scenario$layer, collapse = ", "),
-    ". This needs to be fixed."
-  ))
-}
-```
-
-```{r scenario-table}
-layer_check
-```
 
 # STEP 3: Calculate goal scores (trend and status)
 
-A function calculates each goal's status and trend. The function finds the layer ids in `layers.csv` and opens the copied files in `layers/`.
+> Next, I am going to write a series of functions that calculates goal and subgoal scores. I want these to accomplish the following for each region and scenario year (from start_scenario_year to scenario_year): 1) Find the correct data layer in the layers folder, 2) Calculate and/or collect (depending on the specific goal) the status for each scenario year using the indicated data year in the scenario_data_year.csv, 3) Calculate the trend using the trend function. (or in some cases the trend will be supplied, I will indicate this as we walk through). Then add the status and trend results to the scores.csv that includes, goal, year, region, dimension, score .  4) output a table with any weirdnessess that are encountered that shoudl be checked. I also want a function for each goal and I want it to be as linear and as clear as possible. I want it written for a beginning conder with lots of comments and use of tidyverse when it makes sense. Do you have any questions before we start? 
+
+Each of these functions calculate each goal's status and trend.
 
 The scenario table supplies the data year for each scenario year. The function walks one region at a time, then one scenario year at a time. For each of those it looks up the data year, then the score in that data year.
 
-The trend is the average yearly percent change in those scenario-year status scores. With `n_trend_years = 5`, the window is the scenario year and the 4 years before it. A linear model estimates the slope of `score ~ year`. The trend is that slope divided by the oldest score in the window, times 100. Scores that are `NA` are left out of the fit. The trend is `NA` when fewer than 3 scores are available, or when the oldest score is 0.
+The trend is generally calculated as the average yearly percent change in status scores. With `n_trend_years = 5`, the window is the scenario year and the 4 years before it. A linear model estimates the slope of `score ~ year`. The trend is that slope divided by the oldest score in the window, times 100. Scores that are `NA` are left out of the fit. The trend is `NA` when fewer than 3 scores are available, or when the oldest score is 0.
 
-Each goal function returns one status row and one trend row for every region and scenario year. The columns are `rgn_id`, `scenario_year`, `goal`, `dimension`, `score`, and `n_years`. `n_years` is blank on a status row. On a trend row it is the number of scores that went into that window. Writing `scores.csv` replaces the file.
+Each goal function returns one status row and one trend row for every region and scenario year. The columns are `region`, `year`, `goal`, `dimension`, `score`.
 
 ## Food provisioning
+> Ok, I want a function called: scores_fp.R. I want the names of the goals to be: MAR, FIS, and FP. I want to read in the fp_fisheries, fp_mariculture, fp_weights. To get the MAR and FIS status scores for each year, they will be pulled from the fp_fisheries and fp_mariculture layers for the appropriate data year given the scenario we are working on. The trend score for these years will be a simple application of the trend function. The FP status will be a weighted average of the fp_fisheries and fp_mariculture scores. The fisheries weights are in the fp_weights csv (the mariculture weights should be 1-score). The trend will the be calculated using these status scores. If mariculture or fisheries is NA, the score will be calculated as the mean with na.rm=TRUE. Is this clear? Is there anything I should consider? before this is created?
 
-`score_fp()` reads three layers from `layers.csv` and opens the copies in `layers/`. If one of them is missing, the function returns no rows. The chunk below still writes that empty result to `scores.csv`, which replaces the file.
 
-| `layer_id` | What it is |
-|---|---|
-| `fp_fisheries` | Fisheries score. |
-| `fp_mariculture` | Mariculture score. |
-| `fp_weights` | Weighting the contribution of Fisheries and Mariculture to the food provisioning goal. The file must contain `w_fisheries` and `w_mariculture`. |
-
-When both FIS and MAR have a score, the FP status is fisheries × `w_fisheries` plus mariculture × `w_mariculture`. When a region has only one of those scores, the FP status is that score. `scores.csv` records each of FP, FIS, and MAR twice under `dimension`: once as `status` and once as `trend`. 
+`scores_fp()` reads `FIS_scores`, `MAR_scores`, and `FP_fis_weights`. It writes FIS, MAR, and FP for each region and each scenario year from `start_scenario_year` through `scenario_year`. The table below is every warning to check.
 
 ```{r score-fp}
-fp_scores <- score_fp(n_trend_years = 5)
-write_csv(fp_scores, here("scores.csv"))
-
-fp_scores %>% count(goal, dimension)
-fp_scores %>% filter(dimension == "trend")
+scores_fp(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
 ```
+
+## Natural products
+
+`scores_np()` reads `NP_scores`. Status is the score in the data year assigned to that scenario year. Trend is calculated from those status scores. The function replaces only the NP rows in `scores.csv`. The table below is every warning to check.
+
+```{r score-np}
+scores_np(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+## Clean water
+
+The Clean waters status is calculated from:  `CW_EUTR_scores`, `CW_PATH_scores`, `CW_CHEM_scores`, and `CW_PLAS_scores`. CW status is the mean of those four scores. Each layer uses its own data year, and a missing score is left out of the mean. The warning names the region and the component that was missing. Trend is calculated from the CW status scores.
+
+```{r score-cw}
+scores_cw(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+
+## Sense of Place
+
+Sense of place writes `ICO`, `LSP`, and `CCE`, then `SP`. Each subgoal status is the score in that layer's data year. SP status is the mean of the three, and a missing score is left out of the mean. Trend is calculated for each subgoal and for SP. Currently CCE scores are NA. The function replaces only those four goals in `scores.csv`.
+
+```{r score-sp}
+scores_sp(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+## Tourism and Recreation
+
+`scores_tr()` reads `TR_scores`. Status is the score in the data year assigned to that scenario year. Trend is calculated from those status scores. The function replaces only the TR rows in `scores.csv`. The table below is every warning to check.
+
+```{r score-tr}
+scores_tr(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+## Livelihoods and economies
+
+`scores_le()` writes `LIV`, `ECO`, and `LE`. Each subgoal status is the score in that layer's data year. LE status is the mean of the two, and a missing score is left out of the mean. Trend is calculated for each subgoal and for LE. The function replaces only those three goals in `scores.csv`. The table below is every warning to check.
+
+```{r score-le}
+scores_le(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+## Artisanal opportunity
+
+`scores_ao()` writes `LCA`, `AFO`, and `AO`. Each subgoal status is the score in that layer's data year. AO status is the mean of the two, and a missing score is left out of the mean. Trend is calculated for each subgoal and for AO. The scores are NA until those layers have data, and the NA rows are still written. The function replaces only those three goals in `scores.csv`. The table below is every warning to check.
+
+```{r score-ao}
+scores_ao(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+

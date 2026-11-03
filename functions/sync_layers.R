@@ -11,6 +11,7 @@
 #
 # A file with more than one data column, and no name_data_fld, keeps its original columns.
 # A file with no year column gets scenario_year on every row.
+# Existing csv files in layers/ are deleted before the new copies are saved.
 # The function returns the rows that were not saved.
 
 sync_layers <- function(
@@ -26,6 +27,14 @@ sync_layers <- function(
   }
   if (is.null(scenario_year) || length(scenario_year) == 0 || any(is.na(scenario_year))) {
     scenario_year <- NA_integer_
+  }
+
+  # Start clean. Delete every csv already in the layers folder.
+  layers_dir <- here("layers")
+  dir.create(layers_dir, showWarnings = FALSE)
+  old_files <- list.files(layers_dir, pattern = "\\.csv$", full.names = TRUE)
+  if (length(old_files) > 0) {
+    unlink(old_files)
   }
 
   layers_url <- csv_export_url(layers_url)
@@ -53,9 +62,6 @@ sync_layers <- function(
     filter(problem == "ok", duplicated(layer_id)) %>%
     pull(layer_id)
   link_check$problem[link_check$problem == "ok" & link_check$layer_id %in% duplicate_ids] <- "duplicate layer id"
-
-  layers_dir <- here("layers")
-  dir.create(layers_dir, showWarnings = FALSE)
 
   copied <- character()
   problems <- problem_table()
