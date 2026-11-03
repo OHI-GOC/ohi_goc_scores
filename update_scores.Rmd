@@ -14,6 +14,9 @@ This document updates the OHI Gulf of California scores.
 library(tidyverse)
 library(here)
 
+## Current year being run, populates csvs with this year if no year is identified.
+scenario_year <- 2026 
+
 # Read every function in functions/.
 function_files <- list.files(here("functions"), pattern = "\\.R$", full.names = TRUE)
 for (function_file in function_files) {
@@ -29,47 +32,31 @@ scenario_url <- "https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496r
 
 # STEP 2: Get data
 
-## Data layers
-The layer list is a Google sheet, and includes these columns:
+## Save data layers
+The `sync_layers()` function reads in the data layers csv (a google sheet: https://docs.google.com/spreadsheets/d/1rQKS8kN6a-w_7rlR_VS496rmh3_7omvg1fmBOP7EGkQ/edit?gid=0#gid=0), and then:
+ - saves a local copy of the google sheet (layers.csv)
+ - identifies the location of each data layer (based on the file_path and file_name)
+ - returns warnings if data layer is not found or there are other issues
+ - copies and saves a standardized version of each layer to the local layers folder. Standardization includes: 1) standardizing column names to rgn_id,year,score, 2) standardizing the rgn_id names, 3)  adding a year column and populating with the scenario year if there is no year column, 4) adding a column with the layer id, 5) adding all region/years and populating with NA for score, 6) rounding all scores to 2 decimal places.
 
-| Column | What to enter |
-|---|---|
-| `name` | Short label |
-| `layer` | Short id, with no spaces. This becomes the copied file name. |
-| `layer_type` | What the file is for, such as status, trend, pressure, or resilience |
-| `file_path` | Folder that holds the csv |
-| `file` | File name, including `.csv` |
-| `ingest_t.f` | `TRUE` to copy the file, `FALSE` to skip it |
-| `name_data_fld` | Column in the csv that holds the values |
-| `units` | Units of that column |
-| `description` | One sentence on what the file contains |
-
-
-`sync_layers()` reads the data layer list and writes `layers.csv`. For each row with `ingest_t.f` set to `TRUE` and a file that can be read, it copies the csv into `layers/`, named with its layer id (`layers/cw_status.csv`). A row set to `FALSE` is skipped on purpose.
-
-A score file is saved as `rgn_id`, `year`, and `score`. The score column is the field named in `name_data_fld`. Region ids are rewritten in the region-key form: `Region_1` and `region 1` both become `region_1`. All nine regions, `region_1` through `region_9`, are written for every year from the first year through the last year. A region that was missing from the file is saved with `score` `NA`. A weights file is the exception: it keeps `w_fisheries` and `w_mariculture` instead of a `score` column, and missing region-years are saved as `NA` weights.
-
-The function also adds two columns to `layers.csv`. `data_range` is the lowest and highest value in the score column, for example `69.4-99`. Rows added with `score` `NA` are not part of that range. A weights file has no score column, so `data_range` is left blank. `year_range` is the first and last year, for example `2017-2024`.
 
 **NOTE: The table below is every row that was meant to be copied but was not. Check it. A row with `ingest_t.f` set to `FALSE` is not listed.**
 
 ```{r sync-layers}
-missing_links <- sync_layers(layers_url)
+sync_layers(layers_url)
+
+```
+ 
+The next functions runs a few checks on the data.
+Layers that were not read in:
+```{r}
+layers <- read_csv(here("layers.csv"), show_col_types = FALSE)
+setdiff(paste0(layers$layer_id, ".csv"), list.files(here("layers")))
 ```
 
-```{r sync-warning, results='asis', echo=FALSE}
-not_found <- missing_links %>% filter(problem == "file not found")
-if (nrow(not_found) > 0) {
-  large_warning(paste0(
-    "Files listed in layers.csv were not found: ",
-    paste(not_found$layer, collapse = ", "),
-    ". This needs to be fixed."
-  ))
-}
-```
+```{r}
 
-```{r sync-table}
-missing_links
+
 ```
 
 ## Scenario years
@@ -113,7 +100,7 @@ Each goal function returns one status row and one trend row for every region and
 
 `score_fp()` reads three layers from `layers.csv` and opens the copies in `layers/`. If one of them is missing, the function returns no rows. The chunk below still writes that empty result to `scores.csv`, which replaces the file.
 
-| `layer` | What it is |
+| `layer_id` | What it is |
 |---|---|
 | `fp_fisheries` | Fisheries score. |
 | `fp_mariculture` | Mariculture score. |

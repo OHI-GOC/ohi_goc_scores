@@ -52,7 +52,7 @@ compare_layer_lists <- function(years, layers_registry) {
   }
 
   registry <- read_csv(layers_registry, show_col_types = FALSE)
-  registry_layers <- listed_layers(registry$layer)
+  registry_layers <- listed_layers(registry$layer_id)
   scenario_layers <- listed_layers(years$layer)
 
   only_scenario <- setdiff(scenario_layers, registry_layers)

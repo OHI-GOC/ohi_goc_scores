@@ -37,7 +37,7 @@ score_fp <- function(
 ) {
   needed <- c(fisheries_layer, mariculture_layer, weights_layer)
   found <- layer_paths(needed, layers_registry, layers_dir)
-  missing <- needed[!needed %in% found$layer]
+  missing <- needed[!needed %in% found$layer_id]
 
   if (length(missing) > 0) {
     message(
@@ -240,14 +240,15 @@ score_table <- function() {
 layer_paths <- function(layer_ids, layers_registry, layers_dir) {
   registry <- read_csv(layers_registry, show_col_types = FALSE)
   registry %>%
-    filter(layer %in% layer_ids) %>%
-    mutate(path = file.path(layers_dir, paste0(layer, ".csv"))) %>%
+    filter(layer_id %in% layer_ids) %>%
+    mutate(path = file.path(layers_dir, paste0(layer_id, ".csv"))) %>%
     filter(file.exists(path))
 }
 
 # Copied layers already use rgn_id, year, and score. See standardize_layer().
 read_layer_score <- function(found, layer_id) {
-  info <- found %>% filter(layer == layer_id)
+  this_layer <- layer_id
+  info <- found %>% filter(layer_id == this_layer)
   data <- read_csv(info$path, show_col_types = FALSE)
   missing <- setdiff(c("rgn_id", "year", "score"), names(data))
 
@@ -268,7 +269,8 @@ read_layer_score <- function(found, layer_id) {
 }
 
 read_layer_weights <- function(found, layer_id) {
-  info <- found %>% filter(layer == layer_id)
+  this_layer <- layer_id
+  info <- found %>% filter(layer_id == this_layer)
   data <- read_csv(info$path, show_col_types = FALSE)
   missing <- setdiff(c("rgn_id", "year", "w_fisheries", "w_mariculture"), names(data))
 
