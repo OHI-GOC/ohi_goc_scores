@@ -40,7 +40,7 @@ The `sync_layers()` function reads in the data layers csv (a google sheet: https
  - saves a local copy of the google sheet (layers.csv)
  - identifies the location of each data layer (based on the file_path and file_name)
  - returns warnings if data layer is not found or there are other issues
- - copies and saves a standardized version of each layer to the local layers folder. Standardization includes: 1) standardizing column names to rgn_id,year,score, 2) standardizing the rgn_id names, 3)  adding a year column and populating with the scenario year if there is no year column, 4) adding a column with the layer id, 5) adding all region/years and populating with NA for score, 6) rounding all scores to 2 decimal places.
+ - copies and saves a standardized version of each layer to the local layers folder. Standardization includes: 1) standardizing column names to rgn_id, year, score, 2) standardizing the rgn_id names, 3)  adding a year column and populating with the scenario year if there is no year column, 4) adding a column with the layer id, 5) adding all region/years and populate with NA for score, 6) rounding all scores to 2 decimal places.
 
 
 **NOTE: The output from this function is every row that was meant to be copied but was not. Check it. A row with `ingest_t.f` set to `FALSE` is not listed.**
