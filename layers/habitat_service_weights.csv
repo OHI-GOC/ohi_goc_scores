@@ -1,0 +1,13 @@
+habitat,service,score,units,year,layer_id
+MANG,PRO,4,coastal_protection_score,2025,habitat_service_weights
+WETL,PRO,4,coastal_protection_score,2025,habitat_service_weights
+SEAG,PRO,1,coastal_protection_score,2025,habitat_service_weights
+CORL,PRO,2,coastal_protection_score,2025,habitat_service_weights
+MANG,FIL,4,filtration_score,2025,habitat_service_weights
+WETL,FIL,3,filtration_score,2025,habitat_service_weights
+SEAG,FIL,2.3,filtration_score,2025,habitat_service_weights
+CORL,FIL,NA,filtration_score,2025,habitat_service_weights
+MANG,SEQ,136,sequestration_rate_gC.m2.yr,2025,habitat_service_weights
+WETL,SEQ,91.6,sequestration_rate_gC.m2.yr,2025,habitat_service_weights
+SEAG,SEQ,NA,sequestration_rate_gC.m2.yr,2025,habitat_service_weights
+CORL,SEQ,NA,sequestration_rate_gC.m2.yr,2025,habitat_service_weights

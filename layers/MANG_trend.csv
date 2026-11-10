@@ -1,7 +1,7 @@
 rgn_id,year,score,layer_id
 region_1,2025,NA,MANG_trend
-region_2,2025,NA,MANG_trend
-region_3,2025,NA,MANG_trend
+region_2,2025,0,MANG_trend
+region_3,2025,1.28,MANG_trend
 region_4,2025,0.72,MANG_trend
 region_5,2025,NA,MANG_trend
 region_6,2025,0.26,MANG_trend

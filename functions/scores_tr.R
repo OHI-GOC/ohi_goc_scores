@@ -2,13 +2,15 @@
 #
 # Goal written to scores.csv: TR.
 # Columns: goal, year, region, dimension, score.
-# year is the scenario year. The data year is only used to look up the score.
+# year is the scenario year. Data years are used only to look up the inputs.
+# The three components are not written as their own goals.
 #
-# For one region and one scenario year:
-#   1. Read the data year that TR_scores uses for this scenario year.
-#   2. Status is the score in that data year. Nothing else is calculated.
-#   3. Trend is the yearly percent change of those status scores.
-#      Fewer than 3 scores, or an oldest score of 0, gives NA.
+# TR status is the mean of three layers. Each layer uses its own data year:
+#   TR_QUAN_scores, TR_QUAL_scores, TR_SUST_scores.
+# A missing score is left out of the mean, and that region is listed in the warnings.
+# If all three are NA, TR is NA.
+# Trend is the yearly percent change of those TR status scores.
+# Fewer than 3 scores, or an oldest score of 0, gives NA.
 #
 # Only scenario years from start_scenario_year through scenario_year are saved.
 # A later year on the scenario sheet, such as 2026, is not calculated.
@@ -20,7 +22,11 @@ scores_tr <- function(
   start_scenario_year,
   scenario_year,
   n_trend_years = 5,
-  tr_layer = "TR_scores",
+  tr_layers = c(
+    "TR_QUAN_scores",
+    "TR_QUAL_scores",
+    "TR_SUST_scores"
+  ),
   layers_dir = here::here("layers"),
   scenario_file = here::here("scenario_data_years.csv"),
   scores_file = here::here("scores.csv")
@@ -35,11 +41,14 @@ scores_tr <- function(
       scenario_year = as.numeric(scenario_year)
     )
 
-  # A missing file is a warning, and every status score stays NA.
-  tr_data <- read_tr_layer(tr_layer, layers_dir)
+  # Read the three layers. A missing file is a warning.
+  tr_data <- list()
   warnings <- list()
-  if (is.null(tr_data)) {
-    warnings[[length(warnings) + 1]] <- tr_warning("TR", NA, NA, "layer file was not found")
+  for (layer_id in tr_layers) {
+    tr_data[[layer_id]] <- read_tr_layer(layer_id, layers_dir)
+    if (is.null(tr_data[[layer_id]])) {
+      warnings[[length(warnings) + 1]] <- tr_warning("TR", NA, NA, paste(layer_id, "was not found"))
+    }
   }
 
   regions <- paste0("region_", 1:9)
@@ -47,15 +56,30 @@ scores_tr <- function(
   status_rows <- list()
 
   for (this_year in scenario_years) {
-    # One warning per scenario year, not one per region.
-    warnings[[length(warnings) + 1]] <- tr_year_warning(
-      scenario, tr_data, tr_layer, this_year
-    )
-
-    data_year <- tr_data_year(scenario, tr_layer, this_year)
+    for (layer_id in tr_layers) {
+      warnings[[length(warnings) + 1]] <- tr_year_warning(
+        scenario, tr_data[[layer_id]], layer_id, this_year
+      )
+    }
 
     for (region in regions) {
-      status_score <- tr_score_in_year(tr_data, region, data_year)
+      # One score from each layer, using that layer's data year.
+      layer_scores <- c()
+      for (layer_id in tr_layers) {
+        data_year <- tr_data_year(scenario, layer_id, this_year)
+        layer_score <- tr_score_in_year(tr_data[[layer_id]], region, data_year)
+        layer_scores <- c(layer_scores, layer_score)
+
+        # A blank score for this region. A missing file or data year is already reported.
+        if (is.na(layer_score) && tr_component_was_expected(tr_data[[layer_id]], data_year)) {
+          warnings[[length(warnings) + 1]] <- tr_warning(
+            "TR", this_year, region,
+            paste(layer_id, "is missing for this region")
+          )
+        }
+      }
+
+      status_score <- tr_mean(layer_scores)
       status_rows[[length(status_rows) + 1]] <- tr_status_row(region, this_year, status_score)
 
       if (!is.na(status_score) && (status_score < 0 || status_score > 100)) {
@@ -100,6 +124,20 @@ scores_tr <- function(
   report %>% arrange(year, region)
 }
 
+# TRUE when this layer and data year were available, so a blank region score is a gap.
+tr_component_was_expected <- function(data, data_year) {
+  !is.null(data) && !is.na(data_year) && data_year %in% data$year
+}
+
+# The mean of the three scores. NA scores are left out.
+# If every score is NA, the result is NA.
+tr_mean <- function(layer_scores) {
+  if (all(is.na(layer_scores))) {
+    return(NA_real_)
+  }
+  mean(layer_scores, na.rm = TRUE)
+}
+
 # The copied TR layer, or NULL when the file is missing.
 read_tr_layer <- function(layer_id, layers_dir) {
   path <- file.path(layers_dir, paste0(layer_id, ".csv"))
@@ -115,7 +153,7 @@ read_tr_layer <- function(layer_id, layers_dir) {
     )
 }
 
-# The data year TR uses for one scenario year.
+# The data year one layer uses for one scenario year.
 tr_data_year <- function(scenario, layer_id, this_year) {
   this_layer <- layer_id
   match <- scenario %>%

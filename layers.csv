@@ -3,26 +3,32 @@ FIS_scores,Fishery status,status,FP/v2026/FP_Scores_1.1/FIS_Scores_1.1,FIS_Score
 MAR_scores,Mariculture status,status,FP/v2026/FP_Scores_1.1/MAR_Scores_1.1,MAR_Scores_1.1_df_Oct302026.csv,TRUE,MAR_score,0-100,"final, updated (1.1) scores for mariculture",finalized,"2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",0 to 68.93
 FP_fis_weights,Fishery weights,weights,FP/v2026/FP_Scores_1.1,FP_weights_df_Oct302026.csv,TRUE,FIS_weight,0-1,weights for FIS versus MAR,finalized,"2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",0.08 to 1
 NP_scores,Natural products,status,NP/v2026/NP_Scores_1.1,NP_Scores_1.1_df_Nov022026.csv,TRUE,NP_Score,0-100,"1.1 scores for natural products, missing final residues tweak and Mulege mine addition",complete!,"2018, 2019, 2020, 2021, 2022, 2023, 2024",0.13 to 70.54
-MANG_condition,Mangrove condition,status,_habitats/HAB_mangroves/MAN_outputs,MANG_Scores_1.1_Oct072026.csv,TRUE,MANG_current_status,0-100,"final, updated (1.1) condition scores for wetlands",finalized,NA,NA
-MANG_area,Mangrove area,weights,_habitats/HAB_mangroves/MAN_outputs,MANG_Scores_1.1_Oct072026.csv,TRUE,area_est_byCEDO.2025_km2,NA,NA,NA,NA,NA
-MANG_trend,Mangrove trend,trend,_habitats/HAB_mangroves/MAN_outputs,MANG_Trend_1.1_Nov022026.csv,TRUE,trend,0-100,trend for mangroves using LM method,missing final tweaks,2025,0.12 to 0.74
-WETL_condition,Wetland condition,status,_habitats/HAB_wetlands/WET_outputs,WETL_Scores_1.1_df_Oct072026.csv,TRUE,WETL_current_status,0-100,"final, updated (1.1) condition scores for wetlands",finalized,NA,NA
-WETL_area,Wetland area,weights,_habitats/HAB_wetlands/WET_outputs,WETL_Scores_1.1_df_Oct072026.csv,TRUE,area_est_byCEDO.2025_km2,NA,NA,NA,NA,NA
-WETL_trend,Wetland trend,trend,_habitats/HAB_wetlands/WET_outputs,WETL_Trend_1.1_Nov022026.csv,TRUE,trend,0-100,trend for wetlands using LM method,missing final tweaks,2025,-1.6 to 0.57
-SEAG_condition,Seagrass condition,status,_habitats/HAB_seagrass/SEA_outputs,seagrass_condition.csv,TRUE,condition,0-100,"final, updated (1.1) condition scores for seagrasses",finalized,NA,NA
-SEAG_area,Seagrass area,weights,NA,NA,FALSE,"Which column corresponds to the score? If there is multiple columns in the data, use the name_data_fld column which to use for the scores.",All areas need to be in km2 and hectares,ERICA! Add this.,NA,NA,NA
-SEAG_trend,Seagrass trend,trend,NA,NA,FALSE,NA,NA,there is no seagrass trend!,there is no seagrass trend!,NA,NA
-CORL_condition,Coral condition,status,_habitats/HAB_corals/CRL_outputs,CORL_Scores_1.1_df_Oct072026.csv,TRUE,CORL_current_status,0-100,"final, updated (1.1) condition scores for seagrasses",finalized,NA,NA
-CORL_area,Coral area,weights,NA,NA,FALSE,all,NA,NA,NA,NA,NA
-CORL_trend,Coral trend,trend,_habitats/HAB_corals/CRL_outputs,CORL_Trend_1.1_Nov022026.csv,TRUE,trend,N/A,trend for wetlands using option A: simple change over time,missing final tweaks,2025,-8.82 to -1.45
-habitat_service_weights,Habitat service weights,weights,NA,NA,FALSE,Habitat services weights. Upload this file.,NA,NA,NA,NA,NA
+MANG_condition,Mangrove condition,status,_habitats/HAB_mangroves/MAN_outputs,MANG_Status_1.1_Oct072026.csv,TRUE,MANG_current_status,0-100,"final, updated (1.1) condition scores for wetlands",complete!,"1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020",80.1 to 100
+MANG_area,Mangrove area,weights,_habitats/HAB_mangroves/MAN_outputs,MANG_Extent_1.1_Oct072026.csv,TRUE,area_est_byCEDO.2025_km2,NA,NA,complete!,2025,0 to 1002.5
+MANG_trend,Mangrove trend,trend,_habitats/HAB_mangroves/MAN_outputs,MANG_Trend_1.1_Nov062026.csv,TRUE,trend,0-100,trend for mangroves using LM method,complete!,2025,0 to 1.28
+WETL_condition,Wetland condition,status,_habitats/HAB_wetlands/WET_outputs,WETL_Status_1.1_df_Oct072026.csv,TRUE,WETL_current_status,0-100,"final, updated (1.1) condition scores for wetlands",complete!,"2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021",28.39 to 100
+WETL_area,Wetland area,weights,_habitats/HAB_wetlands/WET_outputs,WETL_Extent_1.1_Oct072026.csv,TRUE,area_est_byCEDO.2025_km2,NA,NA,complete!,2021,8.7 to 884.2
+WETL_trend,Wetland trend,trend,_habitats/HAB_wetlands/WET_outputs,WETL_Trend_1.1_Nov062026.csv,TRUE,trend,0-100,trend for wetlands using LM method,complete!,2025,-1.6 to 0.57
+SEAG_condition,Seagrass condition,status,_habitats/HAB_seagrass/SEA_outputs,SEAG_Status_1.1_Nov052026.csv,TRUE,SEAG_current_status,0-100,"final, updated (1.1) condition scores for seagrasses",complete!,2025,31 to 100
+SEAG_area,Seagrass area,weights,_habitats/HAB_seagrass/SEA_outputs,SEAG_Extent_1.1_Nov052026.csv,TRUE,area_km2,NA,NA,complete!,2025,0.2 to 72.96
+SEAG_trend,Seagrass trend,trend,_habitats/HAB_seagrass/SEA_outputs,SEAG_Trend_1.1_Nov052026.csv,TRUE,trend,NA,NOTE: there is no seagrass trend!,complete!,2025,NA
+CORL_condition,Coral condition,status,_habitats/HAB_corals/CRL_outputs,CORL_Status_1.1_df_Nov062026.csv,TRUE,CORL_current_status,0-100,"final, updated (1.1) condition scores for seagrasses",finalized,"1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",59.94 to 100
+CORL_area,Coral area,weights,_habitats/HAB_corals/CRL_outputs,CORL_Extent_1.1_Nov062026.csv,TRUE,area_est_2025_km2,NA,NA,NA,2025,0 to 6
+CORL_trend,Coral trend,trend,_habitats/HAB_corals/CRL_outputs,CORL_Trend_1.1_Nov062026.csv,TRUE,trend,N/A,trend for wetlands using option A: simple change over time,complete!,2025,-0.61 to -0.36
+PRO_scores,Coastal Protection,status,HS_Scores_1.1/PRO_Scores_1.1,PRO_Scores_df_Nov062026.csv,FALSE,PRO_score,0-100,Erica's manual calculation of the PRO sub-goal,NA,NA,NA
+FIL_scores,Pollution Filtration,status,HS/v2026/HS_Scores_1.1/FIL_Scores_1.1,FIL_Scores_df_Nov062026.csv,FALSE,FIL_score,0-100,Erica's manual calculation of the FIL sub-goal,NA,NA,NA
+SEQ_scores,Carbon Sequestration,status,HS/v2026/HS_Scores_1.1,SEQ_Scores_df_Nov062026.csv,FALSE,SEQ_score,0-100,Erica's manual calculation of the SEQ sub-goal,NA,NA,NA
+HS_scores,Habitat Services,status,HS/v2026/HS_Scores_1.1,HS_Scores_df_Nov062026.csv,FALSE,HS_score,0-100,Erica's manual calculation of the HS score,NA,NA,NA
+habitat_service_weights,Habitat service weights,weights,HS/v2026/HS_Scores_1.1,HS_weights.csv,TRUE,NA,NA,Relative contribution of each habitat for each of the three habitat services,NA,2025,1 to 136
 LCA_scores,Local coastal access,status,AO/v2026/AO_Scores_1.1/LCA_Scores_1.1,LCA_Scores_1.1_df_Nov022026.csv,FALSE,LCA_score,NA,"LCA scores that, for now, are NA",complete!,NA,NA
-AFO_scores,Artisanal fishing opportunities,status,AO/v2026/AO_Scores_1.1/AFO_Scores_1.1,AFO_Scores_1.1_df_Nov022026.csv,FALSE,AFO_score,0-100,"final, updated (1.1) AO scores",complete!,NA,NA
+AFO_scores,Artisanal fishing opportunities,status,AO/v2026/AO_Scores_1.1/AFO_Scores_1.1,AFO_Scores_1.1_df_Nov022026.csv,TRUE,AFO_score,0-100,"final, updated (1.1) AO scores",complete!,"2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",41.43 to 98.05
 CW_EUTR_scores,Eutrophication pollution,status,CW/v2025/output,cw_eutr_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",50 to 99.95
 CW_PATH_scores,Pathogen pollution,status,CW/v2025/output,cw_path_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",48.59 to 95
 CW_CHEM_scores,Chemical pollution,status,CW/v2025/output,cw_chem_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",34 to 98.27
 CW_PLAS_scores,Debris pollution,status,CW/v2025/output,cw_plas_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",0 to 99.16
-TR_scores,Tourism and recreation,status,TR/output,tr_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2019, 2020, 2021, 2022, 2023, 2024, 2025",35.76 to 80.87
+TR_QUAN_scores,Tourism quantity,status,TR/output,tr_quantity_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2019, 2020, 2021, 2022, 2023, 2024, 2025",21.11 to 100
+TR_QUAL_scores,Tourism quality,status,TR/output,tr_quality_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2019, 2020, 2021, 2022, 2023, 2024, 2025",5.68 to 92.69
+TR_SUST_scores,Tourism sustainability,status,TR/output,tr_sustainability_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2019, 2020, 2021, 2022, 2023, 2024, 2025",47.58 to 79.21
 SP_ICO_scores,Iconic species,status,SP/v2026/output,sp_ico_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",60 to 81
 SP_LSP_scores,Lasting special places,status,SP/v2026/output,sp_lsp_current_status.csv,TRUE,NA,0-100,"final, updated (1.1) condition scores",NA,"2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",50 to 75
 SP_CCE_scores,Coastal community engagement,status,NA,NA,FALSE,NA,NA,not yet calculated for v1.1,NA,NA,NA

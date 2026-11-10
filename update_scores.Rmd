@@ -14,6 +14,13 @@ This document updates the OHI Gulf of California scores.
 library(tidyverse)
 library(here)
 
+# Print every row of a returned table, and do not shorten the text.
+options(
+  pillar.print_min = Inf,
+  pillar.print_max = Inf,
+  pillar.width = Inf
+)
+
 ## Current year being run, populates csvs with this year if no year is identified.
 scenario_year <- 2025
 start_scenario_year <- 2018
@@ -125,6 +132,7 @@ scores_cw(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 
@@ -141,7 +149,7 @@ scores_sp(
 
 ## Tourism and Recreation
 
-`scores_tr()` reads `TR_scores`. Status is the score in the data year assigned to that scenario year. Trend is calculated from those status scores. The function replaces only the TR rows in `scores.csv`. The table below is every warning to check.
+`scores_tr()` reads `TR_QUAN_scores`, `TR_QUAL_scores`, and `TR_SUST_scores`. TR status is the mean of those three scores. Each layer uses its own data year, and a missing score is left out of the mean. The three components are not written to `scores.csv`. Trend is calculated from the TR status scores. The function replaces only the TR rows. The table below is every warning to check.
 
 ```{r score-tr}
 scores_tr(
@@ -169,6 +177,61 @@ scores_le(
 scores_ao(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
+)
+```
+
+## Habitat services
+
+`scores_hs()` writes `PRO`, `FIL`, and `SEQ`, then `HS`. Each subgoal status is the weighted mean of mangrove, wetland, seagrass, and coral condition: `sum(condition * weight * area) / sum(weight * area)`. Trend uses the same weights and areas with the habitat trend layers. A habitat with no weight, or an area of 0, is left out. A missing area, condition, or trend is named in the warnings. A habitat with area 0 or a missing area that still has a condition or trend score is listed first. HS status is the mean of the three subgoal scores, and HS trend is the mean of the three subgoal trends. The function replaces only those four goals in `scores.csv`.
+
+```{r score-hs}
+scores_hs(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+## Biodiversity
+
+`scores_bd()` is a placeholder. It writes only `BD`. Status is the mean of mangrove, wetland, seagrass, and coral condition. Each habitat uses its own data year, and a missing score is left out of the mean. Trend is the mean of those habitats' trend scores. More habitats can be added later. The function replaces only the BD rows in `scores.csv`. The table below is every warning to check.
+
+```{r score-bd}
+scores_bd(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+## Index
+
+`scores_index()` reads the goal scores already saved in `scores.csv`. It uses the nine goals `AO`, `BD`, `CW`, `FP`, `HS`, `LE`, `NP`, `SP`, and `TR`. Subgoals are not included. A missing status score is left out of each mean. The function adds `INDEX` rows and `region_0` rows. The scores for `region_1` through `region_9` are left as they are.
+
+The scores are calculated in this order:
+
+1. For each region and year, `INDEX` status is the mean of that region's nine goal status scores.
+2. For each region, `INDEX` trend is calculated from that region's `INDEX` status scores.
+3. For each goal and year, `region_0` status is the mean of that goal across the nine regions.
+4. For each goal, `region_0` trend is calculated from that goal's `region_0` status scores.
+5. For each year, `region_0` `INDEX` status is the mean of the nine `region_0` goal status scores from step 3.
+6. `region_0` `INDEX` trend is calculated from the `region_0` `INDEX` status scores.
+
+Trend uses the same rule as the other goals. It is the yearly percent change over a five-year window. It is blank when fewer than three status scores are available, or when the oldest score in the window is 0. The table below lists every goal score that was missing and left out of a mean.
+
+```{r score-index}
+scores_index(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+```
+
+## Score check
+
+`score_check()` compares the current `scores.csv` with the scores saved in a git commit. `commit = "previous"` uses the last commit. A commit id can be used instead. The interactive plot and the full comparison table are saved in the `score_check` folder. The table below counts the scores that changed, were added, or were removed.
+
+```{r score-check}
+score_check(
+  file_save_name = "current_scores",
+  commit = "previous"
 )
 ```
 
