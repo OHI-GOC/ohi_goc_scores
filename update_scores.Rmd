@@ -204,18 +204,65 @@ scores_bd(
 
 ## Index
 
-`scores_index()` reads the goal scores already saved in `scores.csv`. It uses the nine goals `AO`, `BD`, `CW`, `FP`, `HS`, `LE`, `NP`, `SP`, and `TR`. Subgoals are not included. A missing status score is left out of each mean. The function adds `INDEX` rows and `region_0` rows. The scores for `region_1` through `region_9` are left as they are.
+`scores_index()` reads the goal scores already saved in `scores.csv`. `INDEX` uses the nine goals `AO`, `BD`, `CW`, `FP`, `HS`, `LE`, `NP`, `SP`, and `TR`. A missing status score is left out of each mean. The function also averages every goal and subgoal across the nine regions and saves those rows as `region_0`. The scores for `region_1` through `region_9` are left as they are.
 
 The scores are calculated in this order:
 
 1. For each region and year, `INDEX` status is the mean of that region's nine goal status scores.
 2. For each region, `INDEX` trend is calculated from that region's `INDEX` status scores.
-3. For each goal and year, `region_0` status is the mean of that goal across the nine regions.
-4. For each goal, `region_0` trend is calculated from that goal's `region_0` status scores.
-5. For each year, `region_0` `INDEX` status is the mean of the nine `region_0` goal status scores from step 3.
+3. For each goal and each subgoal, and for each year, `region_0` status is the mean of that score across the nine regions. The goal name stays the goal or subgoal abbreviation.
+4. For each goal and each subgoal, `region_0` trend is calculated from that score's `region_0` status scores.
+5. For each year, `region_0` `INDEX` status is the mean of the nine `region_0` goal status scores from step 3. The subgoal `region_0` scores are not included in this mean.
 6. `region_0` `INDEX` trend is calculated from the `region_0` `INDEX` status scores.
 
 Trend uses the same rule as the other goals. It is the yearly percent change over a five-year window. It is blank when fewer than three status scores are available, or when the oldest score in the window is 0. The table below lists every goal score that was missing and left out of a mean.
+
+### How to read `scores.csv`
+
+`scores.csv` has one row for each combination of goal, year, region, and dimension. This follows the scores table in the [OHI global results](https://github.com/OHI-Science/ohi-global/blob/draft/yearly_results/global2017/README.md). The Gulf columns are `goal`, `year`, `region`, `dimension`, and `score`.
+
+| Column | Description |
+| --- | --- |
+| `goal` | Abbreviation for a goal, a subgoal, or `INDEX` |
+| `year` | Scenario year |
+| `region` | `region_1` through `region_9`, or `region_0` for the nine-region average |
+| `dimension` | `status` or `trend` |
+| `score` | The value for that row. A blank score means the value could not be calculated |
+
+| Region | What the score is |
+| --- | --- |
+| `region_1` to `region_9` | The score for that Gulf region |
+| `region_0` | The mean of `region_1` through `region_9` for that same goal and year. A missing region is left out |
+
+| Goal | What it is |
+| --- | --- |
+| `AO` | Artisanal opportunity. Mean of `LCA` and `AFO` |
+| `LCA` | Local coastal access, a subgoal of `AO` |
+| `AFO` | Artisanal fishing opportunity, a subgoal of `AO` |
+| `BD` | Biodiversity. Mean of the habitat condition scores |
+| `CW` | Clean water. Mean of the four pollution components |
+| `FP` | Food provision. Weighted mean of `FIS` and `MAR` |
+| `FIS` | Fisheries, a subgoal of `FP` |
+| `MAR` | Mariculture, a subgoal of `FP` |
+| `HS` | Habitat services. Mean of `PRO`, `FIL`, and `SEQ` |
+| `PRO` | Coastal protection, a subgoal of `HS` |
+| `FIL` | Pollution filtration, a subgoal of `HS` |
+| `SEQ` | Carbon sequestration, a subgoal of `HS` |
+| `LE` | Livelihoods and economies. Mean of `LIV` and `ECO` |
+| `LIV` | Livelihoods, a subgoal of `LE` |
+| `ECO` | Economies, a subgoal of `LE` |
+| `NP` | Natural products |
+| `SP` | Sense of place. Mean of `ICO`, `LSP`, and `CCE` |
+| `ICO` | Iconic species, a subgoal of `SP` |
+| `LSP` | Lasting special places, a subgoal of `SP` |
+| `CCE` | Coastal community engagement, a subgoal of `SP` |
+| `TR` | Tourism and recreation. Mean of quantity, quality, and sustainability |
+| `INDEX` | For `region_1` to `region_9`, the mean of the nine goal status scores in that region: `AO`, `BD`, `CW`, `FP`, `HS`, `LE`, `NP`, `SP`, and `TR`. For `region_0`, the mean of those nine goals after each one has been averaged across the regions. Subgoals are not included |
+
+| Dimension | Description |
+| --- | --- |
+| `status` | The score for that scenario year |
+| `trend` | The trend score. For most goals this is the yearly percent change in status. Biodiversity and the habitat-service goals use the habitat trend layers instead. Every `region_0` trend is the yearly percent change of that goal's `region_0` status scores |
 
 ```{r score-index}
 scores_index(
@@ -233,6 +280,14 @@ score_check(
   file_save_name = "current_scores",
   commit = "previous"
 )
+```
+
+## Save a copy of updated scores
+
+After `scores.csv` has been written, `archive_scores()` compares it with the copy saved in the last git commit. If a score was added, removed, or changed, the new file is copied to `scores_archive/scores_YYYY-MM-DD.csv`. Today's date is used in the file name. A later run on the same day replaces that copy. If the scores match the saved version, no copy is made.
+
+```{r archive-scores}
+archive_scores()
 ```
 
 

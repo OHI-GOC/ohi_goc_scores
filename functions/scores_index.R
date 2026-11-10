@@ -2,11 +2,11 @@
 #
 # Rows added to scores.csv:
 #   INDEX status and trend for region_1 through region_9.
-#   Status and trend for region_0, for each of the nine goals.
+#   Status and trend for region_0, for every goal and subgoal.
 #   INDEX status and trend for region_0.
 #
-# The nine goals are AO, BD, CW, FP, HS, LE, NP, SP, and TR.
-# Subgoals are not included.
+# INDEX uses only the nine goals: AO, BD, CW, FP, HS, LE, NP, SP, and TR.
+# region_0 is calculated for those goals and for every subgoal as well.
 # A missing status score is left out of the mean. If every score is missing, the mean is NA.
 # Trend is the yearly percent change of the status scores just calculated.
 # Fewer than 3 scores, or an oldest score of 0, gives NA.
@@ -34,6 +34,12 @@ scores_index <- function(
 
   regions <- paste0("region_", 1:9)
   scenario_years <- seq(start_scenario_year, scenario_year)
+  # Every goal and subgoal already saved for the nine regions. INDEX is calculated below.
+  all_goals <- scores %>%
+    filter(region %in% regions, dimension == "status", goal != "INDEX") %>%
+    distinct(goal) %>%
+    arrange(goal) %>%
+    pull(goal)
   warnings <- list()
 
   # 1. INDEX status for each region and year: the mean of the nine goal scores.
@@ -61,9 +67,9 @@ scores_index <- function(
   # 2. INDEX trend for each region, from that region's INDEX status scores.
   index_trend <- index_add_trend(index_status, "INDEX", n_trend_years)
 
-  # 3. region_0 status for each goal: the mean of the nine regions.
+  # 3. region_0 status for every goal and subgoal: the mean of the nine regions.
   region0_status_rows <- list()
-  for (goal_name in index_goals) {
+  for (goal_name in all_goals) {
     for (this_year in scenario_years) {
       region_scores <- c()
       for (region in regions) {
@@ -76,9 +82,9 @@ scores_index <- function(
   }
   region0_status <- bind_rows(region0_status_rows)
 
-  # 4. region_0 trend for each goal, from that goal's region_0 status scores.
+  # 4. region_0 trend for every goal and subgoal, from its region_0 status scores.
   region0_trend_rows <- list()
-  for (goal_name in index_goals) {
+  for (goal_name in all_goals) {
     one_goal <- region0_status %>%
       filter(goal == goal_name)
     region0_trend_rows[[length(region0_trend_rows) + 1]] <- index_add_trend(
@@ -88,10 +94,12 @@ scores_index <- function(
   region0_trend <- bind_rows(region0_trend_rows)
 
   # 5. region_0 INDEX status: the mean of the nine region_0 goal scores.
+  # Subgoal region_0 scores are saved, and they are not part of this mean.
   region0_index_rows <- list()
   for (this_year in scenario_years) {
+    these_goals <- index_goals
     this_status <- region0_status %>%
-      filter(year == this_year)
+      filter(year == this_year, goal %in% these_goals)
     region0_index_rows[[length(region0_index_rows) + 1]] <- index_row(
       "INDEX", this_year, "region_0", "status", index_mean(this_status$score)
     )

@@ -158,7 +158,11 @@ score_check_plot <- function(compare, short_id, html_path) {
         ticktext = goal_order,
         tickangle = -90
       ),
-      yaxis = list(title = "Change in score"),
+      yaxis = list(
+        title = "Change in score",
+        range = c(-100, 100),
+        autorange = FALSE
+      ),
       hovermode = "closest"
     )
 
