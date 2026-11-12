@@ -1,289 +1,451 @@
-layer_id,data_year,scenario_year
-FIS_scores,2026,2026
-FIS_scores,2025,2025
-FIS_scores,2024,2024
-FIS_scores,2023,2023
-FIS_scores,2022,2022
-FIS_scores,2021,2021
-FIS_scores,2020,2020
-FIS_scores,2019,2019
-FIS_scores,2018,2018
-MAR_scores,2025,2026
-MAR_scores,2025,2025
-MAR_scores,2024,2024
-MAR_scores,2023,2023
-MAR_scores,2022,2022
-MAR_scores,2021,2021
-MAR_scores,2020,2020
-MAR_scores,2019,2019
-MAR_scores,2018,2018
-FP_fis_weights,2025,2026
-FP_fis_weights,2025,2025
-FP_fis_weights,2024,2024
-FP_fis_weights,2023,2023
-FP_fis_weights,2022,2022
-FP_fis_weights,2021,2021
-FP_fis_weights,2020,2020
-FP_fis_weights,2019,2019
-FP_fis_weights,2018,2018
-NP_scores,2024,2026
-NP_scores,2024,2025
-NP_scores,2023,2024
-NP_scores,2022,2023
-NP_scores,2021,2022
-NP_scores,2020,2021
-NP_scores,2019,2020
-NP_scores,2018,2019
-NP_scores,2018,2018
-MANG_condition,2020,2026
-MANG_condition,2020,2025
-MANG_condition,2020,2024
-MANG_condition,2020,2023
-MANG_condition,2020,2022
-MANG_condition,2020,2021
-MANG_condition,2020,2020
-MANG_condition,2019,2019
-MANG_condition,2018,2018
-MANG_area,2025,2026
-MANG_area,2025,2025
-MANG_area,2025,2024
-MANG_area,2025,2023
-MANG_area,2025,2022
-MANG_area,2025,2021
-MANG_area,2025,2020
-MANG_area,2025,2019
-MANG_area,2025,2018
-MANG_trend,2025,2026
-MANG_trend,2025,2025
-MANG_trend,2025,2024
-MANG_trend,2025,2023
-MANG_trend,2025,2022
-MANG_trend,2025,2021
-MANG_trend,2025,2020
-MANG_trend,2025,2019
-MANG_trend,2025,2018
-WETL_condition,2021,2026
-WETL_condition,2021,2025
-WETL_condition,2021,2024
-WETL_condition,2021,2023
-WETL_condition,2021,2022
-WETL_condition,2021,2021
-WETL_condition,2020,2020
-WETL_condition,2019,2019
-WETL_condition,2018,2018
-WETL_area,2021,2026
-WETL_area,2021,2025
-WETL_area,2021,2024
-WETL_area,2021,2023
-WETL_area,2021,2022
-WETL_area,2021,2021
-WETL_area,2021,2020
-WETL_area,2021,2019
-WETL_area,2021,2018
-WETL_trend,2025,2026
-WETL_trend,2025,2025
-WETL_trend,2025,2024
-WETL_trend,2025,2023
-WETL_trend,2025,2022
-WETL_trend,2025,2021
-WETL_trend,2025,2020
-WETL_trend,2025,2019
-WETL_trend,2025,2018
-SEAG_condition,2025,2026
-SEAG_condition,2025,2025
-SEAG_condition,2025,2024
-SEAG_condition,2025,2023
-SEAG_condition,2025,2022
-SEAG_condition,2025,2021
-SEAG_condition,2025,2020
-SEAG_condition,2025,2019
-SEAG_condition,2025,2018
-SEAG_area,2025,2026
-SEAG_area,2025,2025
-SEAG_area,2025,2024
-SEAG_area,2025,2023
-SEAG_area,2025,2022
-SEAG_area,2025,2021
-SEAG_area,2025,2020
-SEAG_area,2025,2019
-SEAG_area,2025,2018
-SEAG_trend,2025,2026
-SEAG_trend,2025,2025
-SEAG_trend,2025,2024
-SEAG_trend,2025,2023
-SEAG_trend,2025,2022
-SEAG_trend,2025,2021
-SEAG_trend,2025,2020
-SEAG_trend,2025,2019
-SEAG_trend,2025,2018
-CORL_condition,2025,2026
-CORL_condition,2025,2025
-CORL_condition,2024,2024
-CORL_condition,2023,2023
-CORL_condition,2022,2022
-CORL_condition,2021,2021
-CORL_condition,2020,2020
-CORL_condition,2019,2019
-CORL_condition,2018,2018
-CORL_area,2025,2026
-CORL_area,2025,2025
-CORL_area,2025,2024
-CORL_area,2025,2023
-CORL_area,2025,2022
-CORL_area,2025,2021
-CORL_area,2025,2020
-CORL_area,2025,2019
-CORL_area,2025,2018
-CORL_trend,2025,2026
-CORL_trend,2025,2025
-CORL_trend,2025,2024
-CORL_trend,2025,2023
-CORL_trend,2025,2022
-CORL_trend,2025,2021
-CORL_trend,2025,2020
-CORL_trend,2025,2019
-CORL_trend,2025,2018
-habitat_service_weights,2025,2026
-habitat_service_weights,2025,2025
-habitat_service_weights,2025,2024
-habitat_service_weights,2025,2023
-habitat_service_weights,2025,2022
-habitat_service_weights,2025,2021
-habitat_service_weights,2025,2020
-habitat_service_weights,2025,2019
-habitat_service_weights,2025,2018
-LCA_scores,2026,2026
-LCA_scores,2025,2025
-LCA_scores,2024,2024
-LCA_scores,2023,2023
-LCA_scores,2022,2022
-LCA_scores,2021,2021
-LCA_scores,2020,2020
-LCA_scores,2019,2019
-LCA_scores,2018,2018
-AFO_scores,2025,2026
-AFO_scores,2025,2025
-AFO_scores,2024,2024
-AFO_scores,2023,2023
-AFO_scores,2022,2022
-AFO_scores,2021,2021
-AFO_scores,2020,2020
-AFO_scores,2019,2019
-AFO_scores,2018,2018
-CW_EUTR_scores,2025,2026
-CW_EUTR_scores,2025,2025
-CW_EUTR_scores,2024,2024
-CW_EUTR_scores,2023,2023
-CW_EUTR_scores,2022,2022
-CW_EUTR_scores,2021,2021
-CW_EUTR_scores,2020,2020
-CW_EUTR_scores,2019,2019
-CW_EUTR_scores,2018,2018
-CW_PATH_scores,2025,2026
-CW_PATH_scores,2025,2025
-CW_PATH_scores,2024,2024
-CW_PATH_scores,2023,2023
-CW_PATH_scores,2022,2022
-CW_PATH_scores,2021,2021
-CW_PATH_scores,2020,2020
-CW_PATH_scores,2019,2019
-CW_PATH_scores,2018,2018
-CW_CHEM_scores,2025,2026
-CW_CHEM_scores,2025,2025
-CW_CHEM_scores,2024,2024
-CW_CHEM_scores,2023,2023
-CW_CHEM_scores,2022,2022
-CW_CHEM_scores,2021,2021
-CW_CHEM_scores,2020,2020
-CW_CHEM_scores,2019,2019
-CW_CHEM_scores,2018,2018
-CW_PLAS_scores,2025,2026
-CW_PLAS_scores,2025,2025
-CW_PLAS_scores,2024,2024
-CW_PLAS_scores,2023,2023
-CW_PLAS_scores,2022,2022
-CW_PLAS_scores,2021,2021
-CW_PLAS_scores,2020,2020
-CW_PLAS_scores,2019,2019
-CW_PLAS_scores,2018,2018
-TR_scores,2025,2026
-TR_scores,2025,2025
-TR_scores,2024,2024
-TR_scores,2023,2023
-TR_scores,2022,2022
-TR_scores,2021,2021
-TR_scores,2020,2020
-TR_scores,2019,2019
-TR_scores,2019,2018
-SP_ICO_scores,2025,2026
-SP_ICO_scores,2025,2025
-SP_ICO_scores,2024,2024
-SP_ICO_scores,2023,2023
-SP_ICO_scores,2022,2022
-SP_ICO_scores,2021,2021
-SP_ICO_scores,2020,2020
-SP_ICO_scores,2019,2019
-SP_ICO_scores,2018,2018
-SP_LSP_scores,2025,2026
-SP_LSP_scores,2025,2025
-SP_LSP_scores,2024,2024
-SP_LSP_scores,2023,2023
-SP_LSP_scores,2022,2022
-SP_LSP_scores,2021,2021
-SP_LSP_scores,2020,2020
-SP_LSP_scores,2019,2019
-SP_LSP_scores,2018,2018
-SP_CCE_scores,2026,2026
-SP_CCE_scores,2025,2025
-SP_CCE_scores,2024,2024
-SP_CCE_scores,2023,2023
-SP_CCE_scores,2022,2022
-SP_CCE_scores,2021,2021
-SP_CCE_scores,2020,2020
-SP_CCE_scores,2019,2019
-SP_CCE_scores,2018,2018
-LE_LIV_scores,2025,2026
-LE_LIV_scores,2025,2025
-LE_LIV_scores,2024,2024
-LE_LIV_scores,2023,2023
-LE_LIV_scores,2022,2022
-LE_LIV_scores,2021,2021
-LE_LIV_scores,2020,2020
-LE_LIV_scores,2019,2019
-LE_LIV_scores,2018,2018
-LE_ECO_scores,2025,2026
-LE_ECO_scores,2025,2025
-LE_ECO_scores,2024,2024
-LE_ECO_scores,2023,2023
-LE_ECO_scores,2022,2022
-LE_ECO_scores,2021,2021
-LE_ECO_scores,2020,2020
-LE_ECO_scores,2019,2019
-LE_ECO_scores,2018,2018
-TR_QUAL_scores,2025,2026
-TR_QUAL_scores,2025,2025
-TR_QUAL_scores,2024,2024
-TR_QUAL_scores,2023,2023
-TR_QUAL_scores,2022,2022
-TR_QUAL_scores,2021,2021
-TR_QUAL_scores,2020,2020
-TR_QUAL_scores,2019,2019
-TR_QUAL_scores,2019,2018
-TR_QUAN_scores,2025,2026
-TR_QUAN_scores,2025,2025
-TR_QUAN_scores,2024,2024
-TR_QUAN_scores,2023,2023
-TR_QUAN_scores,2022,2022
-TR_QUAN_scores,2021,2021
-TR_QUAN_scores,2020,2020
-TR_QUAN_scores,2019,2019
-TR_QUAN_scores,2019,2018
-TR_SUST_scores,2025,2026
-TR_SUST_scores,2025,2025
-TR_SUST_scores,2024,2024
-TR_SUST_scores,2023,2023
-TR_SUST_scores,2022,2022
-TR_SUST_scores,2021,2021
-TR_SUST_scores,2020,2020
-TR_SUST_scores,2019,2019
-TR_SUST_scores,2019,2018
+layer_id,data_year,scenario_year,...4
+FIS_scores,2026,2026,NA
+FIS_scores,2025,2025,NA
+FIS_scores,2024,2024,NA
+FIS_scores,2023,2023,NA
+FIS_scores,2022,2022,NA
+FIS_scores,2021,2021,NA
+FIS_scores,2020,2020,NA
+FIS_scores,2019,2019,NA
+FIS_scores,2018,2018,NA
+MAR_scores,2025,2026,NA
+MAR_scores,2025,2025,NA
+MAR_scores,2024,2024,NA
+MAR_scores,2023,2023,NA
+MAR_scores,2022,2022,NA
+MAR_scores,2021,2021,NA
+MAR_scores,2020,2020,NA
+MAR_scores,2019,2019,NA
+MAR_scores,2018,2018,NA
+FP_fis_weights,2025,2026,NA
+FP_fis_weights,2025,2025,NA
+FP_fis_weights,2024,2024,NA
+FP_fis_weights,2023,2023,NA
+FP_fis_weights,2022,2022,NA
+FP_fis_weights,2021,2021,NA
+FP_fis_weights,2020,2020,NA
+FP_fis_weights,2019,2019,NA
+FP_fis_weights,2018,2018,NA
+NP_scores,2024,2026,swapped for component scores.
+NP_scores,2024,2025,swapped for component scores.
+NP_scores,2023,2024,swapped for component scores.
+NP_scores,2022,2023,swapped for component scores.
+NP_scores,2021,2022,swapped for component scores.
+NP_scores,2020,2021,swapped for component scores.
+NP_scores,2019,2020,swapped for component scores.
+NP_scores,2018,2019,swapped for component scores.
+NP_scores,2018,2018,swapped for component scores.
+NP_FOFM_scores,2024,2026,"new, manually_verified"
+NP_FOFM_scores,2024,2025,"new, manually_verified"
+NP_FOFM_scores,2024,2024,"new, manually_verified"
+NP_FOFM_scores,2023,2023,"new, manually_verified"
+NP_FOFM_scores,2022,2022,"new, manually_verified"
+NP_FOFM_scores,2021,2021,"new, manually_verified"
+NP_FOFM_scores,2020,2020,"new, manually_verified"
+NP_FOFM_scores,2019,2019,"new, manually_verified"
+NP_FOFM_scores,2018,2018,"new, manually_verified"
+NP_ORNA_scores,2024,2026,"new, manually_verified"
+NP_ORNA_scores,2024,2025,"new, manually_verified"
+NP_ORNA_scores,2024,2024,"new, manually_verified"
+NP_ORNA_scores,2023,2023,"new, manually_verified"
+NP_ORNA_scores,2022,2022,"new, manually_verified"
+NP_ORNA_scores,2021,2021,"new, manually_verified"
+NP_ORNA_scores,2020,2020,"new, manually_verified"
+NP_ORNA_scores,2019,2019,"new, manually_verified"
+NP_ORNA_scores,2018,2018,"new, manually_verified"
+NP_RESD_scores,2024,2026,"new, manually_verified"
+NP_RESD_scores,2024,2025,"new, manually_verified"
+NP_RESD_scores,2024,2024,"new, manually_verified"
+NP_RESD_scores,2023,2023,"new, manually_verified"
+NP_RESD_scores,2022,2022,"new, manually_verified"
+NP_RESD_scores,2021,2021,"new, manually_verified"
+NP_RESD_scores,2020,2020,"new, manually_verified"
+NP_RESD_scores,2019,2019,"new, manually_verified"
+NP_RESD_scores,2018,2018,"new, manually_verified"
+NP_MINE_scores,2024,2026,"new, manually_verified"
+NP_MINE_scores,2024,2025,"new, manually_verified"
+NP_MINE_scores,2024,2024,"new, manually_verified"
+NP_MINE_scores,2023,2023,"new, manually_verified"
+NP_MINE_scores,2022,2022,"new, manually_verified"
+NP_MINE_scores,2021,2021,"new, manually_verified"
+NP_MINE_scores,2020,2020,"new, manually_verified"
+NP_MINE_scores,2019,2019,"new, manually_verified"
+NP_MINE_scores,2018,2018,"new, manually_verified"
+MANG_condition,2020,2026,NA
+MANG_condition,2020,2025,NA
+MANG_condition,2020,2024,NA
+MANG_condition,2020,2023,NA
+MANG_condition,2020,2022,NA
+MANG_condition,2020,2021,NA
+MANG_condition,2020,2020,NA
+MANG_condition,2019,2019,NA
+MANG_condition,2018,2018,NA
+MANG_area,2025,2026,NA
+MANG_area,2025,2025,NA
+MANG_area,2025,2024,NA
+MANG_area,2025,2023,NA
+MANG_area,2025,2022,NA
+MANG_area,2025,2021,NA
+MANG_area,2025,2020,NA
+MANG_area,2025,2019,NA
+MANG_area,2025,2018,NA
+MANG_trend,2025,2026,NA
+MANG_trend,2025,2025,NA
+MANG_trend,2025,2024,NA
+MANG_trend,2025,2023,NA
+MANG_trend,2025,2022,NA
+MANG_trend,2025,2021,NA
+MANG_trend,2025,2020,NA
+MANG_trend,2025,2019,NA
+MANG_trend,2025,2018,NA
+WETL_condition,2021,2026,NA
+WETL_condition,2021,2025,NA
+WETL_condition,2021,2024,NA
+WETL_condition,2021,2023,NA
+WETL_condition,2021,2022,NA
+WETL_condition,2021,2021,NA
+WETL_condition,2020,2020,NA
+WETL_condition,2019,2019,NA
+WETL_condition,2018,2018,NA
+WETL_area,2021,2026,NA
+WETL_area,2021,2025,NA
+WETL_area,2021,2024,NA
+WETL_area,2021,2023,NA
+WETL_area,2021,2022,NA
+WETL_area,2021,2021,NA
+WETL_area,2021,2020,NA
+WETL_area,2021,2019,NA
+WETL_area,2021,2018,NA
+WETL_trend,2025,2026,NA
+WETL_trend,2025,2025,NA
+WETL_trend,2025,2024,NA
+WETL_trend,2025,2023,NA
+WETL_trend,2025,2022,NA
+WETL_trend,2025,2021,NA
+WETL_trend,2025,2020,NA
+WETL_trend,2025,2019,NA
+WETL_trend,2025,2018,NA
+SEAG_condition,2025,2026,NA
+SEAG_condition,2025,2025,NA
+SEAG_condition,2025,2024,NA
+SEAG_condition,2025,2023,NA
+SEAG_condition,2025,2022,NA
+SEAG_condition,2025,2021,NA
+SEAG_condition,2025,2020,NA
+SEAG_condition,2025,2019,NA
+SEAG_condition,2025,2018,NA
+SEAG_area,2025,2026,NA
+SEAG_area,2025,2025,NA
+SEAG_area,2025,2024,NA
+SEAG_area,2025,2023,NA
+SEAG_area,2025,2022,NA
+SEAG_area,2025,2021,NA
+SEAG_area,2025,2020,NA
+SEAG_area,2025,2019,NA
+SEAG_area,2025,2018,NA
+SEAG_trend,2025,2026,NA
+SEAG_trend,2025,2025,NA
+SEAG_trend,2025,2024,NA
+SEAG_trend,2025,2023,NA
+SEAG_trend,2025,2022,NA
+SEAG_trend,2025,2021,NA
+SEAG_trend,2025,2020,NA
+SEAG_trend,2025,2019,NA
+SEAG_trend,2025,2018,NA
+CORL_condition,2025,2026,NA
+CORL_condition,2025,2025,NA
+CORL_condition,2024,2024,NA
+CORL_condition,2023,2023,NA
+CORL_condition,2022,2022,NA
+CORL_condition,2021,2021,NA
+CORL_condition,2020,2020,NA
+CORL_condition,2019,2019,NA
+CORL_condition,2018,2018,NA
+CORL_area,2025,2026,NA
+CORL_area,2025,2025,NA
+CORL_area,2025,2024,NA
+CORL_area,2025,2023,NA
+CORL_area,2025,2022,NA
+CORL_area,2025,2021,NA
+CORL_area,2025,2020,NA
+CORL_area,2025,2019,NA
+CORL_area,2025,2018,NA
+CORL_trend,2025,2026,NA
+CORL_trend,2025,2025,NA
+CORL_trend,2025,2024,NA
+CORL_trend,2025,2023,NA
+CORL_trend,2025,2022,NA
+CORL_trend,2025,2021,NA
+CORL_trend,2025,2020,NA
+CORL_trend,2025,2019,NA
+CORL_trend,2025,2018,NA
+habitat_service_weights,2025,2026,NA
+habitat_service_weights,2025,2025,NA
+habitat_service_weights,2025,2024,NA
+habitat_service_weights,2025,2023,NA
+habitat_service_weights,2025,2022,NA
+habitat_service_weights,2025,2021,NA
+habitat_service_weights,2025,2020,NA
+habitat_service_weights,2025,2019,NA
+habitat_service_weights,2025,2018,NA
+LCA_scores,2026,2026,NA
+LCA_scores,2025,2025,NA
+LCA_scores,2024,2024,NA
+LCA_scores,2023,2023,NA
+LCA_scores,2022,2022,NA
+LCA_scores,2021,2021,NA
+LCA_scores,2020,2020,NA
+LCA_scores,2019,2019,NA
+LCA_scores,2018,2018,NA
+AFO_scores,2025,2026,NA
+AFO_scores,2025,2025,NA
+AFO_scores,2024,2024,NA
+AFO_scores,2023,2023,NA
+AFO_scores,2022,2022,NA
+AFO_scores,2021,2021,NA
+AFO_scores,2020,2020,NA
+AFO_scores,2019,2019,NA
+AFO_scores,2018,2018,NA
+CW_EUTR_scores,2025,2026,NA
+CW_EUTR_scores,2025,2025,NA
+CW_EUTR_scores,2024,2024,NA
+CW_EUTR_scores,2023,2023,NA
+CW_EUTR_scores,2022,2022,NA
+CW_EUTR_scores,2021,2021,NA
+CW_EUTR_scores,2020,2020,NA
+CW_EUTR_scores,2019,2019,NA
+CW_EUTR_scores,2018,2018,NA
+CW_PATH_scores,2025,2026,NA
+CW_PATH_scores,2025,2025,NA
+CW_PATH_scores,2024,2024,NA
+CW_PATH_scores,2023,2023,NA
+CW_PATH_scores,2022,2022,NA
+CW_PATH_scores,2021,2021,NA
+CW_PATH_scores,2020,2020,NA
+CW_PATH_scores,2019,2019,NA
+CW_PATH_scores,2018,2018,NA
+CW_CHEM_scores,2025,2026,NA
+CW_CHEM_scores,2025,2025,NA
+CW_CHEM_scores,2024,2024,NA
+CW_CHEM_scores,2023,2023,NA
+CW_CHEM_scores,2022,2022,NA
+CW_CHEM_scores,2021,2021,NA
+CW_CHEM_scores,2020,2020,NA
+CW_CHEM_scores,2019,2019,NA
+CW_CHEM_scores,2018,2018,NA
+CW_PLAS_scores,2025,2026,NA
+CW_PLAS_scores,2025,2025,NA
+CW_PLAS_scores,2024,2024,NA
+CW_PLAS_scores,2023,2023,NA
+CW_PLAS_scores,2022,2022,NA
+CW_PLAS_scores,2021,2021,NA
+CW_PLAS_scores,2020,2020,NA
+CW_PLAS_scores,2019,2019,NA
+CW_PLAS_scores,2018,2018,NA
+SP_ICO_scores,2025,2026,NA
+SP_ICO_scores,2025,2025,NA
+SP_ICO_scores,2024,2024,NA
+SP_ICO_scores,2023,2023,NA
+SP_ICO_scores,2022,2022,NA
+SP_ICO_scores,2021,2021,NA
+SP_ICO_scores,2020,2020,NA
+SP_ICO_scores,2019,2019,NA
+SP_ICO_scores,2018,2018,NA
+SP_LSP_scores,2025,2026,NA
+SP_LSP_scores,2025,2025,NA
+SP_LSP_scores,2024,2024,NA
+SP_LSP_scores,2023,2023,NA
+SP_LSP_scores,2022,2022,NA
+SP_LSP_scores,2021,2021,NA
+SP_LSP_scores,2020,2020,NA
+SP_LSP_scores,2019,2019,NA
+SP_LSP_scores,2018,2018,NA
+SP_CCE_scores,2026,2026,NA
+SP_CCE_scores,2025,2025,NA
+SP_CCE_scores,2024,2024,NA
+SP_CCE_scores,2023,2023,NA
+SP_CCE_scores,2022,2022,NA
+SP_CCE_scores,2021,2021,NA
+SP_CCE_scores,2020,2020,NA
+SP_CCE_scores,2019,2019,NA
+SP_CCE_scores,2018,2018,NA
+LE_LIV_scores,2025,2026,NA
+LE_LIV_scores,2025,2025,NA
+LE_LIV_scores,2024,2024,NA
+LE_LIV_scores,2023,2023,NA
+LE_LIV_scores,2022,2022,NA
+LE_LIV_scores,2021,2021,NA
+LE_LIV_scores,2020,2020,NA
+LE_LIV_scores,2019,2019,NA
+LE_LIV_scores,2018,2018,NA
+LE_ECO_scores,2025,2026,NA
+LE_ECO_scores,2025,2025,NA
+LE_ECO_scores,2024,2024,NA
+LE_ECO_scores,2023,2023,NA
+LE_ECO_scores,2022,2022,NA
+LE_ECO_scores,2021,2021,NA
+LE_ECO_scores,2020,2020,NA
+LE_ECO_scores,2019,2019,NA
+LE_ECO_scores,2018,2018,NA
+TR_QUAL_scores,2025,2026,NA
+TR_QUAL_scores,2025,2025,NA
+TR_QUAL_scores,2024,2024,NA
+TR_QUAL_scores,2023,2023,NA
+TR_QUAL_scores,2022,2022,NA
+TR_QUAL_scores,2021,2021,NA
+TR_QUAL_scores,2020,2020,NA
+TR_QUAL_scores,2019,2019,NA
+TR_QUAL_scores,2019,2018,NA
+TR_QUAN_scores,2025,2026,NA
+TR_QUAN_scores,2025,2025,NA
+TR_QUAN_scores,2024,2024,NA
+TR_QUAN_scores,2023,2023,NA
+TR_QUAN_scores,2022,2022,NA
+TR_QUAN_scores,2021,2021,NA
+TR_QUAN_scores,2020,2020,NA
+TR_QUAN_scores,2019,2019,NA
+TR_QUAN_scores,2019,2018,NA
+TR_SUST_scores,2025,2026,NA
+TR_SUST_scores,2025,2025,NA
+TR_SUST_scores,2024,2024,NA
+TR_SUST_scores,2023,2023,NA
+TR_SUST_scores,2022,2022,NA
+TR_SUST_scores,2021,2021,NA
+TR_SUST_scores,2020,2020,NA
+TR_SUST_scores,2019,2019,NA
+TR_SUST_scores,2019,2018,NA
+OCEA_condition,2025,2026,"new, manually_verified"
+OCEA_condition,2025,2025,"new, manually_verified"
+OCEA_condition,2025,2024,"new, manually_verified"
+OCEA_condition,2025,2023,"new, manually_verified"
+OCEA_condition,2025,2022,"new, manually_verified"
+OCEA_condition,2025,2021,"new, manually_verified"
+OCEA_condition,2025,2020,"new, manually_verified"
+OCEA_condition,2025,2019,"new, manually_verified"
+OCEA_condition,2025,2018,"new, manually_verified"
+OCEA_area,NA,2026,area file for the open ocean is N/A
+OCEA_area,NA,2025,area file for the open ocean is N/A
+OCEA_area,NA,2024,area file for the open ocean is N/A
+OCEA_area,NA,2023,area file for the open ocean is N/A
+OCEA_area,NA,2022,area file for the open ocean is N/A
+OCEA_area,NA,2021,area file for the open ocean is N/A
+OCEA_area,NA,2020,area file for the open ocean is N/A
+OCEA_area,NA,2019,area file for the open ocean is N/A
+OCEA_area,NA,2018,area file for the open ocean is N/A
+OCEA_trend,2025,2026,"new, manually_verified"
+OCEA_trend,2025,2025,"new, manually_verified"
+OCEA_trend,2025,2024,"new, manually_verified"
+OCEA_trend,2025,2023,"new, manually_verified"
+OCEA_trend,2025,2022,"new, manually_verified"
+OCEA_trend,2025,2021,"new, manually_verified"
+OCEA_trend,2025,2020,"new, manually_verified"
+OCEA_trend,2025,2019,"new, manually_verified"
+OCEA_trend,2025,2018,"new, manually_verified"
+ROKR_condition,2025,2026,"new, manually_verified"
+ROKR_condition,2025,2025,"new, manually_verified"
+ROKR_condition,2024,2024,"new, manually_verified"
+ROKR_condition,2023,2023,"new, manually_verified"
+ROKR_condition,2022,2022,"new, manually_verified"
+ROKR_condition,2021,2021,"new, manually_verified"
+ROKR_condition,2020,2020,"new, manually_verified"
+ROKR_condition,2019,2019,"new, manually_verified"
+ROKR_condition,2018,2018,"new, manually_verified"
+ROKR_area,2025,2026,don't currently need this area file but have it
+ROKR_area,2025,2025,don't currently need this area file but have it
+ROKR_area,2025,2024,don't currently need this area file but have it
+ROKR_area,2025,2023,don't currently need this area file but have it
+ROKR_area,2025,2022,don't currently need this area file but have it
+ROKR_area,2025,2021,don't currently need this area file but have it
+ROKR_area,2025,2020,don't currently need this area file but have it
+ROKR_area,2025,2019,don't currently need this area file but have it
+ROKR_area,2025,2018,don't currently need this area file but have it
+ROKR_trend,2025,2026,"new, manually_verified"
+ROKR_trend,2025,2025,"new, manually_verified"
+ROKR_trend,2025,2024,"new, manually_verified"
+ROKR_trend,2025,2023,"new, manually_verified"
+ROKR_trend,2025,2022,"new, manually_verified"
+ROKR_trend,2025,2021,"new, manually_verified"
+ROKR_trend,2025,2020,"new, manually_verified"
+ROKR_trend,2025,2019,"new, manually_verified"
+ROKR_trend,2025,2018,"new, manually_verified"
+RHOD_condition,2025,2026,"new, manually_verified"
+RHOD_condition,2025,2025,"new, manually_verified"
+RHOD_condition,2024,2024,"new, manually_verified"
+RHOD_condition,2023,2023,"new, manually_verified"
+RHOD_condition,2022,2022,"new, manually_verified"
+RHOD_condition,2021,2021,"new, manually_verified"
+RHOD_condition,2020,2020,"new, manually_verified"
+RHOD_condition,2019,2019,"new, manually_verified"
+RHOD_condition,2018,2018,"new, manually_verified"
+RHOD_area,2025,2026,don't currently need this area file but have it
+RHOD_area,2025,2025,don't currently need this area file but have it
+RHOD_area,2025,2024,don't currently need this area file but have it
+RHOD_area,2025,2023,don't currently need this area file but have it
+RHOD_area,2025,2022,don't currently need this area file but have it
+RHOD_area,2025,2021,don't currently need this area file but have it
+RHOD_area,2025,2020,don't currently need this area file but have it
+RHOD_area,2025,2019,don't currently need this area file but have it
+RHOD_area,2025,2018,don't currently need this area file but have it
+RHOD_trend,2025,2026,"new, manually_verified"
+RHOD_trend,2025,2025,"new, manually_verified"
+RHOD_trend,2025,2024,"new, manually_verified"
+RHOD_trend,2025,2023,"new, manually_verified"
+RHOD_trend,2025,2022,"new, manually_verified"
+RHOD_trend,2025,2021,"new, manually_verified"
+RHOD_trend,2025,2020,"new, manually_verified"
+RHOD_trend,2025,2019,"new, manually_verified"
+RHOD_trend,2025,2018,"new, manually_verified"
+CSOF_condition,2025,2026,"new, manually_verified"
+CSOF_condition,2025,2025,"new, manually_verified"
+CSOF_condition,2024,2024,"new, manually_verified"
+CSOF_condition,2023,2023,"new, manually_verified"
+CSOF_condition,2022,2022,"new, manually_verified"
+CSOF_condition,2021,2021,"new, manually_verified"
+CSOF_condition,2020,2020,"new, manually_verified"
+CSOF_condition,2019,2019,"new, manually_verified"
+CSOF_condition,2018,2018,"new, manually_verified"
+CSOF_area,NA,2026,currently no CSOF area file because we don't need it
+CSOF_area,NA,2025,currently no CSOF area file because we don't need it
+CSOF_area,NA,2024,currently no CSOF area file because we don't need it
+CSOF_area,NA,2023,currently no CSOF area file because we don't need it
+CSOF_area,NA,2022,currently no CSOF area file because we don't need it
+CSOF_area,NA,2021,currently no CSOF area file because we don't need it
+CSOF_area,NA,2020,currently no CSOF area file because we don't need it
+CSOF_area,NA,2019,currently no CSOF area file because we don't need it
+CSOF_area,NA,2018,currently no CSOF area file because we don't need it
+CSOF_trend,2025,2026,"new, manually_verified"
+CSOF_trend,2025,2025,"new, manually_verified"
+CSOF_trend,2025,2024,"new, manually_verified"
+CSOF_trend,2025,2023,"new, manually_verified"
+CSOF_trend,2025,2022,"new, manually_verified"
+CSOF_trend,2025,2021,"new, manually_verified"
+CSOF_trend,2025,2020,"new, manually_verified"
+CSOF_trend,2025,2019,"new, manually_verified"
+CSOF_trend,2025,2018,"new, manually_verified"
+DSOF_condition,2025,2026,"new, manually_verified"
+DSOF_condition,2025,2025,"new, manually_verified"
+DSOF_condition,2024,2024,"new, manually_verified"
+DSOF_condition,2023,2023,"new, manually_verified"
+DSOF_condition,2022,2022,"new, manually_verified"
+DSOF_condition,2021,2021,"new, manually_verified"
+DSOF_condition,2020,2020,"new, manually_verified"
+DSOF_condition,2019,2019,"new, manually_verified"
+DSOF_condition,2018,2018,"new, manually_verified"
+DSOF_area,NA,2026,currently no DSOF area file because we don't need it
+DSOF_area,NA,2025,currently no DSOF area file because we don't need it
+DSOF_area,NA,2024,currently no DSOF area file because we don't need it
+DSOF_area,NA,2023,currently no DSOF area file because we don't need it
+DSOF_area,NA,2022,currently no DSOF area file because we don't need it
+DSOF_area,NA,2021,currently no DSOF area file because we don't need it
+DSOF_area,NA,2020,currently no DSOF area file because we don't need it
+DSOF_area,NA,2019,currently no DSOF area file because we don't need it
+DSOF_area,NA,2018,currently no DSOF area file because we don't need it
+DSOF_trend,2025,2026,"new, manually_verified"
+DSOF_trend,2025,2025,"new, manually_verified"
+DSOF_trend,2025,2024,"new, manually_verified"
+DSOF_trend,2025,2023,"new, manually_verified"
+DSOF_trend,2025,2022,"new, manually_verified"
+DSOF_trend,2025,2021,"new, manually_verified"
+DSOF_trend,2025,2020,"new, manually_verified"
+DSOF_trend,2025,2019,"new, manually_verified"
+DSOF_trend,2025,2018,"new, manually_verified"

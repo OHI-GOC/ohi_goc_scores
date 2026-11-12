@@ -5,8 +5,8 @@
 # year is the scenario year. Data years are used only to look up the inputs.
 # The habitats are not written as their own goals.
 #
-# This is a placeholder. More habitats can be added to the habitats list later.
-# The habitats used now are MANG, WETL, SEAG, and CORL.
+# The habitats are MANG, WETL, SEAG, CORL, ROKR, OCEA, RHOD, CSOF, and DSOF.
+# Each habitat is read from {habitat}_condition and {habitat}_trend.
 #
 # BD status is the mean of the habitat condition scores.
 # Each habitat uses its own data year.
@@ -29,7 +29,12 @@ scores_bd <- function(
     MANG = c(condition = "MANG_condition", trend = "MANG_trend"),
     WETL = c(condition = "WETL_condition", trend = "WETL_trend"),
     SEAG = c(condition = "SEAG_condition", trend = "SEAG_trend"),
-    CORL = c(condition = "CORL_condition", trend = "CORL_trend")
+    CORL = c(condition = "CORL_condition", trend = "CORL_trend"),
+    ROKR = c(condition = "ROKR_condition", trend = "ROKR_trend"),
+    OCEA = c(condition = "OCEA_condition", trend = "OCEA_trend"),
+    RHOD = c(condition = "RHOD_condition", trend = "RHOD_trend"),
+    CSOF = c(condition = "CSOF_condition", trend = "CSOF_trend"),
+    DSOF = c(condition = "DSOF_condition", trend = "DSOF_trend")
   ),
   layers_dir = here::here("layers"),
   scenario_file = here::here("scenario_data_years.csv"),

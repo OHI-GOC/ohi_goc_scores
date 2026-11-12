@@ -117,10 +117,12 @@ scores_fp(
 `scores_np()` reads `NP_scores`. Status is the score in the data year assigned to that scenario year. Trend is calculated from those status scores. The function replaces only the NP rows in `scores.csv`. The table below is every warning to check.
 
 ```{r score-np}
+
 scores_np(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Clean water
@@ -193,7 +195,7 @@ scores_hs(
 
 ## Biodiversity
 
-`scores_bd()` is a placeholder. It writes only `BD`. Status is the mean of mangrove, wetland, seagrass, and coral condition. Each habitat uses its own data year, and a missing score is left out of the mean. Trend is the mean of those habitats' trend scores. More habitats can be added later. The function replaces only the BD rows in `scores.csv`. The table below is every warning to check.
+`scores_bd()` writes only `BD`. Status is the mean of these habitat condition scores: mangrove (`MANG`), wetland (`WETL`), seagrass (`SEAG`), coral (`CORL`), rocky reef (`ROKR`), open ocean (`OCEA`), rhodolith beds (`RHOD`), coastal soft bottom (`CSOF`), and deep soft bottom (`DSOF`). Each habitat uses its own data year, and a missing score is left out of the mean. Trend is the mean of those habitats' trend scores. The function replaces only the BD rows in `scores.csv`. The table below is every warning to check.
 
 ```{r score-bd}
 scores_bd(
