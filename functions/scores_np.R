@@ -2,13 +2,16 @@
 #
 # Goal written to scores.csv: NP.
 # Columns: goal, year, region, dimension, score.
-# year is the scenario year. The data year is only used to look up the score.
+# year is the scenario year. Data years are used only to look up the inputs.
+# The four products are not written as their own goals.
 #
-# For one region and one scenario year:
-#   1. Read the data year that NP_scores uses for this scenario year.
-#   2. Status is the score in that data year. Nothing else is calculated.
-#   3. Trend is the yearly percent change of those status scores.
-#      Fewer than 3 scores, or an oldest score of 0, gives NA.
+# NP status is the mean of four product layers. Each product uses its own data year:
+#   NP_FOFM_scores, NP_ORNA_scores, NP_RESD_scores, NP_MINE_scores.
+# A product with no score is not in that region, so it is left out of the mean.
+# That is not a warning. A score of 0 is a real score and is included.
+# If every product is NA, NP is NA.
+# Trend is the yearly percent change of those NP status scores.
+# Fewer than 3 scores, or an oldest score of 0, gives NA.
 #
 # Only scenario years from start_scenario_year through scenario_year are saved.
 # A later year on the scenario sheet, such as 2026, is not calculated.
@@ -20,7 +23,12 @@ scores_np <- function(
   start_scenario_year,
   scenario_year,
   n_trend_years = 5,
-  np_layer = "NP_scores",
+  np_layers = c(
+    "NP_FOFM_scores",
+    "NP_ORNA_scores",
+    "NP_RESD_scores",
+    "NP_MINE_scores"
+  ),
   layers_dir = here::here("layers"),
   scenario_file = here::here("scenario_data_years.csv"),
   scores_file = here::here("scores.csv")
@@ -35,11 +43,16 @@ scores_np <- function(
       scenario_year = as.numeric(scenario_year)
     )
 
-  # A missing file is a warning, and every status score stays NA.
-  np_data <- read_np_layer(np_layer, layers_dir)
+  # Read the four product layers. A missing file is a warning.
+  np_data <- list()
   warnings <- list()
-  if (is.null(np_data)) {
-    warnings[[length(warnings) + 1]] <- np_warning("NP", NA, NA, "layer file was not found")
+  for (layer_id in np_layers) {
+    np_data[[layer_id]] <- read_np_layer(layer_id, layers_dir)
+    if (is.null(np_data[[layer_id]])) {
+      warnings[[length(warnings) + 1]] <- np_warning(
+        "NP", NA, NA, paste(layer_id, "was not found")
+      )
+    }
   }
 
   regions <- paste0("region_", 1:9)
@@ -47,16 +60,30 @@ scores_np <- function(
   status_rows <- list()
 
   for (this_year in scenario_years) {
-    # One warning per scenario year, not one per region.
-    warnings[[length(warnings) + 1]] <- np_year_warning(
-      scenario, np_data, np_layer, this_year
-    )
-
-    data_year <- np_data_year(scenario, np_layer, this_year)
+    for (layer_id in np_layers) {
+      warnings[[length(warnings) + 1]] <- np_year_warning(
+        scenario, np_data[[layer_id]], layer_id, this_year
+      )
+    }
 
     for (region in regions) {
-      status_score <- np_score_in_year(np_data, region, data_year)
+      # One score from each product, using that product's data year.
+      # A blank score means the product is not in this region, so it is left out.
+      product_scores <- c()
+      for (layer_id in np_layers) {
+        data_year <- np_data_year(scenario, layer_id, this_year)
+        product_score <- np_score_in_year(np_data[[layer_id]], region, data_year)
+        product_scores <- c(product_scores, product_score)
+      }
+
+      status_score <- np_mean(product_scores)
       status_rows[[length(status_rows) + 1]] <- np_status_row(region, this_year, status_score)
+
+      if (is.na(status_score)) {
+        warnings[[length(warnings) + 1]] <- np_warning(
+          "NP", this_year, region, "no products in this region"
+        )
+      }
 
       if (!is.na(status_score) && (status_score < 0 || status_score > 100)) {
         warnings[[length(warnings) + 1]] <- np_warning(
@@ -100,7 +127,16 @@ scores_np <- function(
   report %>% arrange(year, region)
 }
 
-# The copied NP layer, or NULL when the file is missing.
+# The mean of the product scores. Products with no score are left out.
+# If every product is NA, the result is NA.
+np_mean <- function(product_scores) {
+  if (all(is.na(product_scores))) {
+    return(NA_real_)
+  }
+  mean(product_scores, na.rm = TRUE)
+}
+
+# The copied product layer, or NULL when the file is missing.
 read_np_layer <- function(layer_id, layers_dir) {
   path <- file.path(layers_dir, paste0(layer_id, ".csv"))
   if (!file.exists(path)) {
@@ -115,7 +151,7 @@ read_np_layer <- function(layer_id, layers_dir) {
     )
 }
 
-# The data year NP uses for one scenario year.
+# The data year one product uses for one scenario year.
 np_data_year <- function(scenario, layer_id, this_year) {
   this_layer <- layer_id
   match <- scenario %>%
@@ -128,7 +164,7 @@ np_data_year <- function(scenario, layer_id, this_year) {
   match$data_year[1]
 }
 
-# One region's score in one data year.
+# One region's product score in one data year.
 np_score_in_year <- function(data, region, data_year) {
   if (is.null(data) || is.na(data_year)) {
     return(NA_real_)

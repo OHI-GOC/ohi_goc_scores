@@ -8,7 +8,8 @@
 #   {file_save_name}.csv   every score from the two runs, with the change
 #
 # The plot shows change = current score - score at the commit.
-# Each point is one region and year. Hover to see which one.
+# A new score is plotted at its current value. A removed score is plotted
+# at the negative of the previous value. Each point is one region and year.
 # The function returns a short summary of where the scores changed.
 
 score_check <- function(
@@ -107,7 +108,8 @@ scores_at_commit <- function(commit_id) {
   read_csv(I(old_lines), show_col_types = FALSE)
 }
 
-# One point for each score that exists in both runs.
+# One point for each score that exists in the current file or the commit.
+# A blank score on both sides is left out.
 # The html file is interactive: hover over a point to see the region and year.
 score_check_plot <- function(compare, short_id, html_path) {
   goal_order <- c(
@@ -116,8 +118,11 @@ score_check_plot <- function(compare, short_id, html_path) {
     "NP", "SP", "ICO", "LSP", "CCE", "TR", "LCA", "AFO"
   )
 
+  # A new score has no previous value, so the change is the current score.
+  # A removed score is shown as the negative of the previous score.
   plot_data <- compare %>%
-    filter(!is.na(change))
+    filter(!(is.na(new_score) & is.na(old_score))) %>%
+    mutate(plot_change = coalesce(change, new_score, -old_score))
 
   present <- unique(plot_data$goal)
   goal_order <- c(goal_order[goal_order %in% present], sort(setdiff(present, goal_order)))
@@ -133,14 +138,14 @@ score_check_plot <- function(compare, short_id, html_path) {
         region, ", ", year, "\n",
         "current: ", new_score, "\n",
         "previous: ", old_score, "\n",
-        "change: ", round(change, 2)
+        "change: ", round(plot_change, 2)
       )
     )
 
   interactive_plot <- plotly::plot_ly(
     plot_data,
     x = ~x_position,
-    y = ~change,
+    y = ~plot_change,
     color = ~dimension,
     colors = "Dark2",
     text = ~hover,

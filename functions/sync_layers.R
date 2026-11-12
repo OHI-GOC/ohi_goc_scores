@@ -9,6 +9,7 @@
 # Every region from region_1 through region_9 is included for every year
 # from the first year through the last. A missing score is NA.
 #
+# A row marked exclude in region_exclude_include is saved with no score.
 # A file with more than one data column, and no name_data_fld, keeps its original columns.
 # A file with no year column gets scenario_year on every row.
 # Existing csv files in layers/ are deleted before the new copies are saved.

@@ -47,12 +47,13 @@ The `sync_layers()` function reads in the data layers csv (a google sheet: https
  - saves a local copy of the google sheet (layers.csv)
  - identifies the location of each data layer (based on the file_path and file_name)
  - returns warnings if data layer is not found or there are other issues
- - copies and saves a standardized version of each layer to the local layers folder. Standardization includes: 1) standardizing column names to rgn_id, year, score, 2) standardizing the rgn_id names, 3)  adding a year column and populating with the scenario year if there is no year column, 4) adding a column with the layer id, 5) adding all region/years and populate with NA for score, 6) rounding all scores to 2 decimal places.
+ - copies and saves a standardized version of each layer to the local layers folder. Standardization includes: 1) standardizing column names to rgn_id, year, score, 2) standardizing the rgn_id names, 3)  adding a year column and populating with the scenario year if there is no year column, 4) adding a column with the layer id, 5) adding all region/years and populate with NA for score, 6) rounding all scores to 2 decimal places, 7) setting the score to NA when region_exclude_include is exclude. That column is not saved.
 
 
 **NOTE: The output from this function is every row that was meant to be copied but was not. Check it. A row with `ingest_t.f` set to `FALSE` is not listed.**
 
 ```{r sync-layers}
+
 sync_layers(layers_url)
 
 ```
@@ -60,8 +61,10 @@ sync_layers(layers_url)
 The next functions runs a few checks on the data.
 Layers that were not read in:
 ```{r}
+
 layers <- read_csv(here("layers.csv"), show_col_types = FALSE)
 setdiff(paste0(layers$layer_id, ".csv"), list.files(here("layers")))
+
 ```
 
 Checking for layers that may have out of range data.
@@ -114,7 +117,7 @@ scores_fp(
 
 ## Natural products
 
-`scores_np()` reads `NP_scores`. Status is the score in the data year assigned to that scenario year. Trend is calculated from those status scores. The function replaces only the NP rows in `scores.csv`. The table below is every warning to check.
+`scores_np()` writes only `NP`. Status is the mean of fish oil and fish meal (`NP_FOFM_scores`), ornamentals (`NP_ORNA_scores`), fish residues (`NP_RESD_scores`), and coastal mining (`NP_MINE_scores`). Each product uses its own data year. A product with no score is not in that region, so it is left out of the mean. Products marked exclude are already saved with no score. The four products are not written to `scores.csv`. Trend is calculated from the `NP` status scores. The function replaces only the NP rows in `scores.csv`. The table below is every warning to check.
 
 ```{r score-np}
 
@@ -143,10 +146,12 @@ scores_cw(
 Sense of place writes `ICO`, `LSP`, and `CCE`, then `SP`. Each subgoal status is the score in that layer's data year. SP status is the mean of the three, and a missing score is left out of the mean. Trend is calculated for each subgoal and for SP. Currently CCE scores are NA. The function replaces only those four goals in `scores.csv`.
 
 ```{r score-sp}
+
 scores_sp(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Tourism and Recreation
@@ -154,10 +159,12 @@ scores_sp(
 `scores_tr()` reads `TR_QUAN_scores`, `TR_QUAL_scores`, and `TR_SUST_scores`. TR status is the mean of those three scores. Each layer uses its own data year, and a missing score is left out of the mean. The three components are not written to `scores.csv`. Trend is calculated from the TR status scores. The function replaces only the TR rows. The table below is every warning to check.
 
 ```{r score-tr}
+
 scores_tr(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Livelihoods and economies
@@ -165,10 +172,12 @@ scores_tr(
 `scores_le()` writes `LIV`, `ECO`, and `LE`. Each subgoal status is the score in that layer's data year. LE status is the mean of the two, and a missing score is left out of the mean. Trend is calculated for each subgoal and for LE. The function replaces only those three goals in `scores.csv`. The table below is every warning to check.
 
 ```{r score-le}
+
 scores_le(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Artisanal opportunity
@@ -176,10 +185,12 @@ scores_le(
 `scores_ao()` writes `LCA`, `AFO`, and `AO`. Each subgoal status is the score in that layer's data year. AO status is the mean of the two, and a missing score is left out of the mean. Trend is calculated for each subgoal and for AO. The scores are NA until those layers have data, and the NA rows are still written. The function replaces only those three goals in `scores.csv`. The table below is every warning to check.
 
 ```{r score-ao}
+
 scores_ao(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Habitat services
@@ -187,10 +198,12 @@ scores_ao(
 `scores_hs()` writes `PRO`, `FIL`, and `SEQ`, then `HS`. Each subgoal status is the weighted mean of mangrove, wetland, seagrass, and coral condition: `sum(condition * weight * area) / sum(weight * area)`. Trend uses the same weights and areas with the habitat trend layers. A habitat with no weight, or an area of 0, is left out. A missing area, condition, or trend is named in the warnings. A habitat with area 0 or a missing area that still has a condition or trend score is listed first. HS status is the mean of the three subgoal scores, and HS trend is the mean of the three subgoal trends. The function replaces only those four goals in `scores.csv`.
 
 ```{r score-hs}
+
 scores_hs(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Biodiversity
@@ -198,10 +211,12 @@ scores_hs(
 `scores_bd()` writes only `BD`. Status is the mean of these habitat condition scores: mangrove (`MANG`), wetland (`WETL`), seagrass (`SEAG`), coral (`CORL`), rocky reef (`ROKR`), open ocean (`OCEA`), rhodolith beds (`RHOD`), coastal soft bottom (`CSOF`), and deep soft bottom (`DSOF`). Each habitat uses its own data year, and a missing score is left out of the mean. Trend is the mean of those habitats' trend scores. The function replaces only the BD rows in `scores.csv`. The table below is every warning to check.
 
 ```{r score-bd}
+
 scores_bd(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Index
@@ -253,7 +268,7 @@ Trend uses the same rule as the other goals. It is the yearly percent change ove
 | `LE` | Livelihoods and economies. Mean of `LIV` and `ECO` |
 | `LIV` | Livelihoods, a subgoal of `LE` |
 | `ECO` | Economies, a subgoal of `LE` |
-| `NP` | Natural products |
+| `NP` | Natural products. Mean of fish oil and fish meal, ornamentals, fish residues, and coastal mining. A product with no score is left out |
 | `SP` | Sense of place. Mean of `ICO`, `LSP`, and `CCE` |
 | `ICO` | Iconic species, a subgoal of `SP` |
 | `LSP` | Lasting special places, a subgoal of `SP` |
@@ -275,11 +290,11 @@ scores_index(
 
 ## Score check
 
-`score_check()` compares the current `scores.csv` with the scores saved in a git commit. `commit = "previous"` uses the last commit. A commit id can be used instead. The interactive plot and the full comparison table are saved in the `score_check` folder. The table below counts the scores that changed, were added, or were removed.
+`score_check()` compares the current `scores.csv` with the scores saved in a git commit. `commit = "previous"` uses the last commit. A commit id can be used instead. The interactive plot and the full comparison table are saved in the `score_check` folder. A score that exists in only one of the two files is included. A new score is plotted at its current value, and a removed score is plotted at the negative of the previous value. The table below counts the scores that changed, were added, or were removed.
 
 ```{r score-check}
 score_check(
-  file_save_name = "current_scores",
+  file_save_name = "NP_update",
   commit = "previous"
 )
 ```

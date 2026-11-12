@@ -81,6 +81,15 @@ standardize_layer <- function(data, name_data_fld, layer_id, scenario_year) {
     score = data[[score_name]]
   )
 
+  # A row marked exclude is a product that is not in that region.
+  # The score is set to NA. The flag itself is not saved.
+  include_name <- first_column(data, "region_exclude_include")
+  if (!is.na(include_name)) {
+    excluded <- !is.na(data[[include_name]]) &
+      tolower(str_trim(as.character(data[[include_name]]))) == "exclude"
+    standardized$score[excluded] <- NA
+  }
+
   keep <- !is.na(standardized$rgn_id) & standardized$rgn_id != "" & !is.na(standardized$year)
   standardized <- standardized %>% filter(keep)
 
