@@ -86,7 +86,9 @@ The scenario_data_years csv describes which year of data to use for each scenari
 **NOTE: The table lists layer ids that are in one spreadsheet but not the other or when a data year is not actually in the data. These issues need to be checked.**
 
 ```{r scenario-years}
+
 sync_scenario_years(scenario_url)
+
 ```
 
 
@@ -109,10 +111,12 @@ Each goal function returns one status row and one trend row for every region and
 `scores_fp()` reads `FIS_scores`, `MAR_scores`, and `FP_fis_weights`. It writes FIS, MAR, and FP for each region and each scenario year from `start_scenario_year` through `scenario_year`. The table below is every warning to check.
 
 ```{r score-fp}
+
 scores_fp(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Natural products
@@ -133,6 +137,7 @@ scores_np(
 The Clean waters status is calculated from:  `CW_EUTR_scores`, `CW_PATH_scores`, `CW_CHEM_scores`, and `CW_PLAS_scores`. CW status is the mean of those four scores. Each layer uses its own data year, and a missing score is left out of the mean. The warning names the region and the component that was missing. Trend is calculated from the CW status scores.
 
 ```{r score-cw}
+
 scores_cw(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
@@ -282,10 +287,12 @@ Trend uses the same rule as the other goals. It is the yearly percent change ove
 | `trend` | The trend score. For most goals this is the yearly percent change in status. Biodiversity and the habitat-service goals use the habitat trend layers instead. Every `region_0` trend is the yearly percent change of that goal's `region_0` status scores |
 
 ```{r score-index}
+
 scores_index(
   start_scenario_year = start_scenario_year,
   scenario_year = scenario_year
 )
+
 ```
 
 ## Score check
@@ -293,10 +300,12 @@ scores_index(
 `score_check()` compares the current `scores.csv` with the scores saved in a git commit. `commit = "previous"` uses the last commit. A commit id can be used instead. The interactive plot and the full comparison table are saved in the `score_check` folder. A score that exists in only one of the two files is included. A new score is plotted at its current value, and a removed score is plotted at the negative of the previous value. The table below counts the scores that changed, were added, or were removed.
 
 ```{r score-check}
+
 score_check(
   file_save_name = "NP_update",
   commit = "previous"
 )
+
 ```
 
 ## Save a copy of updated scores
