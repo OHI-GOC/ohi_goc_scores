@@ -6,7 +6,7 @@ output:
     toc_float: true
 ---
 
-This document builds publishable figures from the latest `scores.csv` written by `update_scores.Rmd`. Run that document first, then this one. Combined figures are saved in `figures/`. Separate map and sparkline PNGs for Canva assembly are saved in `figures/use_for_canva/`.
+This document builds publishable figures from the latest `scores.csv` written by `update_scores.Rmd`. Run that document first, then knit this one. Combined figures are saved in `figures/`. Separate map and sparkline PNGs for Canva assembly are saved in `figures/use_for_canva/`.
 
 # Setup
 
@@ -62,6 +62,36 @@ region_colours <- c(
 
 index_goals <- c("AO", "BD", "CW", "FP", "HS", "LE", "NP", "SP", "TR")
 goal_map_order <- c("LE", "CW", "NP", "AO", "FP", "BD", "SP", "TR", "HS")
+
+# Plain-language names for figure titles (general audience).
+goal_display_names <- c(
+  Index = "Overall ocean health",
+  INDEX = "Overall ocean health",
+  AO = "Artisanal fishing opportunity",
+  BD = "Biodiversity",
+  CW = "Clean waters",
+  FP = "Food provision",
+  HS = "Habitat services",
+  LE = "Livelihoods and economies",
+  NP = "Natural products",
+  SP = "Sense of place",
+  TR = "Tourism and recreation"
+)
+
+trend_phrase <- function(arrow) {
+  if (identical(arrow, "\u2191")) {
+    "trending up"
+  } else if (identical(arrow, "\u2193")) {
+    "trending down"
+  } else {
+    "little recent change"
+  }
+}
+
+display_name <- function(label) {
+  name <- unname(goal_display_names[label])
+  if (length(name) == 0 || is.na(name)) label else name
+}
 
 index_status <- scores %>%
   filter(goal == "INDEX", dimension == "status") %>%
@@ -128,7 +158,7 @@ score_colours <- c(
 )
 score_values <- rescale(c(0, 20, 40, 60, 75, 88, 100))
 
-score_fill <- function(legend_title = "Score") {
+score_fill <- function(legend_title = "Score\n(0-100)") {
   scale_fill_gradientn(
     colours = score_colours,
     values = score_values,
@@ -149,23 +179,23 @@ line_base <- function(data, color_values, linewidth = 0.85, point_size = 2) {
     scale_color_manual(values = color_values, name = "Region") +
     scale_x_continuous(breaks = years) +
     scale_y_continuous(limits = y_limits, breaks = seq(50, 100, 10)) +
-    labs(x = "Year", y = "Index score") +
+    labs(x = "Year", y = "Ocean health score") +
     pub_theme()
 }
 ```
 
 # Line plots
 
-## Regional INDEX scores (`line_rgn_0.png`)
+## Ocean health by region (`line_rgn_0.png`)
 
-One line per OHI region (`region_1` through `region_9`).
+One line per Gulf of California region.
 
 ```{r line-rgn}
 line_rgn <- line_base(index_regions, region_colours[unname(region_labels)]) +
   labs(
-    title = "Index score over time by region",
-    subtitle = "Gulf of California Ocean Health Index status scores",
-    caption = "Each line is one OHI region. Scores are INDEX status from scores.csv."
+    title = "Ocean health over time by region",
+    subtitle = "Gulf of California Ocean Health Index (higher is better)",
+    caption = "Each line is one region. Scores range from 0 (low) to 100 (high)."
   )
 
 line_rgn_path <- file.path(fig_dir, "line_rgn_0.png")
@@ -183,9 +213,9 @@ ggsave(
 knitr::include_graphics(line_rgn_path)
 ```
 
-## Overall Gulf of California INDEX (`line_index.png`)
+## Overall Gulf ocean health (`line_index.png`)
 
-`region_0` INDEX status: the mean of the nine goal averages across regions.
+A single Gulf-wide score: the average across regions and goals.
 
 ```{r line-index}
 line_index <- ggplot(
@@ -197,11 +227,11 @@ line_index <- ggplot(
   scale_x_continuous(breaks = years) +
   scale_y_continuous(limits = y_limits, breaks = seq(50, 100, 10)) +
   labs(
-    title = "Overall Gulf of California Index score",
-    subtitle = "region_0 INDEX status (mean of the nine goal averages)",
+    title = "Overall ocean health for the Gulf of California",
+    subtitle = "Average across all regions and goals (higher is better)",
     x = "Year",
-    y = "Index score",
-    caption = "One Gulf-wide score per year from scores.csv."
+    y = "Ocean health score",
+    caption = "One Gulf-wide score per year, on a 0-100 scale."
   ) +
   pub_theme()
 
@@ -220,9 +250,9 @@ ggsave(
 knitr::include_graphics(line_index_path)
 ```
 
-## Regions plus overall GoC (`line_all.png`)
+## Regions plus Gulf average (`line_all.png`)
 
-Regional lines with the Gulf-wide `region_0` INDEX drawn in black.
+Regional lines with the overall Gulf score drawn in black.
 
 ```{r line-all}
 index_all <- bind_rows(
@@ -262,11 +292,11 @@ line_all <- ggplot(
   scale_x_continuous(breaks = years) +
   scale_y_continuous(limits = y_limits, breaks = seq(50, 100, 10)) +
   labs(
-    title = "Index score over time by region and Gulf average",
-    subtitle = "Colored lines are regions; black is the overall Gulf of California Index",
+    title = "Ocean health by region, with the Gulf average",
+    subtitle = "Colored lines are regions; black is the overall Gulf of California score",
     x = "Year",
-    y = "Index score",
-    caption = "Gulf of California is region_0 INDEX status from scores.csv."
+    y = "Ocean health score",
+    caption = "Black line is the Gulf-wide average across regions and goals (0-100)."
   ) +
   pub_theme() +
   guides(color = guide_legend(override.aes = list(linewidth = 1.1, size = 2.2)))
@@ -286,9 +316,9 @@ ggsave(
 knitr::include_graphics(line_all_path)
 ```
 
-# 2025 Index and goal maps (maps only)
+# Ocean health maps for 2025 (maps only)
 
-Place the region boundary shapefile at `ohi_regions/goc_ohi_rgns.shp` before knitting. This section builds a clean **maps-only** figure: large Index map on the left, nine goal maps in a 3×3 grid on the right.
+Place the region boundary shapefile at `ohi_regions/goc_ohi_rgns.shp` before knitting. This section builds a clean **maps-only** figure: overall ocean health on the left, nine goals in a 3×3 grid on the right.
 
 ```{r maps-prep}
 map_path <- file.path(fig_dir, "map_2025_index_goals.png")
@@ -406,7 +436,7 @@ if (!has_shapefile) {
       map_panel_theme(title_size, show_legend = show_legend)
   }
 
-  # Single black region_0 status line for Canva (square panels).
+  # Single black Gulf-wide status line for Canva (square panels).
   make_status_spark <- function(label, is_index = FALSE) {
     spark_df <- status_goc %>% filter(map_goal == label)
     spark_end <- spark_df %>% filter(year == scenario_year)
@@ -417,6 +447,7 @@ if (!has_shapefile) {
     goc_arrow <- if (length(goc_arrow) == 0) "\u2192" else goc_arrow[[1]]
 
     y_min <- if (is_index) 50 else 0
+    nice_name <- display_name(label)
 
     ggplot(spark_df, aes(x = year, y = score)) +
       geom_line(color = "#111111", linewidth = 1.05) +
@@ -442,10 +473,14 @@ if (!has_shapefile) {
         breaks = pretty_breaks(4)
       ) +
       labs(
-        title = paste(label, goc_arrow),
-        subtitle = "Gulf average (region_0)",
+        title = paste0(nice_name, " ", goc_arrow),
+        subtitle = paste0(
+          "Gulf of California average over time (",
+          trend_phrase(goc_arrow),
+          ")"
+        ),
         x = "Year",
-        y = "Status"
+        y = "Score (0-100)"
       ) +
       pub_theme(base_size = 11) +
       theme(
@@ -461,7 +496,12 @@ if (!has_shapefile) {
 
 ```{r maps-2025}
 if (has_shapefile) {
-  index_map <- make_status_map("Index", title_size = 14, show_legend = FALSE)
+  index_map <- make_status_map(
+    "Index",
+    title_size = 14,
+    show_legend = FALSE,
+    title = "Overall ocean health"
+  )
 
   goal_sf <- marine %>%
     left_join(
@@ -502,9 +542,9 @@ if (has_shapefile) {
   maps_2025 <- index_map + goal_maps +
     plot_layout(widths = c(1.05, 1.95), guides = "collect") +
     plot_annotation(
-      title = paste0(scenario_year, " Index and goal status"),
-      subtitle = "Index on the left; goal scores on the right. Shared 0-100 status scale.",
-      caption = "Gray areas are missing scores. Land polygons are context only.",
+      title = paste0("Ocean health across the Gulf of California, ", scenario_year),
+      subtitle = "Overall score on the left; individual goals on the right. Green is higher (better); red is lower.",
+      caption = "Scores range from 0 to 100. Gray areas mean no score was available. Land is shown for context only.",
       theme = theme(
         text = element_text(family = fig_font),
         plot.title = element_text(size = 14, face = "bold", color = "grey15", family = fig_font),
@@ -531,9 +571,12 @@ if (has_shapefile && file.exists(map_path)) {
 }
 ```
 
-# Canva exports (one map + one region_0 sparkline per goal)
+# Canva exports (maps + sparklines)
 
-Writes separate PNGs into `figures/use_for_canva/` so you can assemble the layout externally. Files are named `map_<GOAL>.png` and `spark_<GOAL>.png` for `INDEX` and each goal. Sparklines are square panels showing only the Gulf-wide `region_0` status in black.
+Writes separate PNGs into `figures/use_for_canva/` so you can assemble the layout externally:
+
+- `map_<GOAL>.png` and `spark_<GOAL>.png` for overall ocean health (`INDEX`) and each goal (Gulf-wide `region_0` sparkline in black)
+- `spark_INDEX_<region>.png` for each region's overall ocean health over time (also black, square)
 
 ```{r canva-export}
 if (!has_shapefile) {
@@ -555,7 +598,7 @@ if (!has_shapefile) {
     ) +
     scale_x_continuous(breaks = c(0, 25, 50, 75, 100), expand = c(0, 0)) +
     scale_y_continuous(expand = c(0, 0)) +
-    labs(x = "Status", y = NULL) +
+    labs(x = "Ocean health score (0 = low, 100 = high)", y = NULL) +
     theme_minimal(base_size = 11, base_family = fig_font) +
     theme(
       text = element_text(family = fig_font),
@@ -590,9 +633,9 @@ if (!has_shapefile) {
 
     p_map <- make_status_map(
       label,
-      title_size = 16,
+      title_size = 14,
       show_legend = FALSE,
-      title = paste(label, goc_arrow)
+      title = paste0(display_name(label), " ", goc_arrow)
     )
     p_spark <- make_status_spark(label, is_index = is_index)
 
@@ -610,7 +653,62 @@ if (!has_shapefile) {
     )
   })
 
-  canva_files
+  # One black INDEX sparkline per region (square), for Canva assembly.
+  make_region_index_spark <- function(region_id) {
+    region_name <- unname(region_labels[region_id])
+    spark_df <- status_all %>%
+      filter(map_goal == "Index", region == region_id)
+    spark_end <- spark_df %>% filter(year == scenario_year)
+
+    ggplot(spark_df, aes(x = year, y = score)) +
+      geom_line(color = "#111111", linewidth = 1.85) +
+      geom_point(color = "#111111", size = 2.8, stroke = 0) +
+      geom_point(
+        data = spark_end,
+        color = "#111111",
+        size = 3.4,
+        stroke = 0
+      ) +
+      scale_x_continuous(breaks = range(years)) +
+      scale_y_continuous(
+        limits = c(50, 100),
+        breaks = pretty_breaks(4)
+      ) +
+      labs(
+        title = region_name,
+        subtitle = "Overall ocean health over time",
+        x = "Year",
+        y = "Score (0-100)"
+      ) +
+      pub_theme(base_size = 11) +
+      theme(
+        legend.position = "none",
+        panel.border = element_blank(),
+        panel.grid.minor = element_blank(),
+        axis.line = element_line(color = "grey55", linewidth = 0.35),
+        plot.subtitle = element_text(size = 9, color = "grey45")
+      )
+  }
+
+  canva_region_files <- purrr::map_dfr(names(region_labels), function(region_id) {
+    p_spark <- make_region_index_spark(region_id)
+    spark_file <- file.path(
+      canva_dir,
+      paste0("spark_INDEX_", region_id, ".png")
+    )
+    ggsave(spark_file, p_spark, width = 3.4, height = 3.4, dpi = 300, bg = "white")
+
+    tibble(
+      region = region_id,
+      region_name = unname(region_labels[region_id]),
+      spark = paste0("figures/use_for_canva/spark_INDEX_", region_id, ".png")
+    )
+  })
+
+  list(
+    goals = canva_files,
+    regions = canva_region_files
+  )
 }
 ```
 
@@ -618,7 +716,11 @@ if (!has_shapefile) {
 
 ```{r outputs}
 canva_written <- if (has_shapefile && exists("canva_files")) {
-  all(file.exists(file.path(canva_dir, paste0("map_", canva_files$goal, ".png"))))
+  goal_ok <- all(file.exists(file.path(canva_dir, paste0("map_", canva_files$goal, ".png"))))
+  region_ok <- all(file.exists(
+    file.path(canva_dir, paste0("spark_INDEX_", names(region_labels), ".png"))
+  ))
+  goal_ok && region_ok
 } else {
   FALSE
 }
@@ -629,13 +731,15 @@ tibble(
     "figures/line_index.png",
     "figures/line_all.png",
     "figures/map_2025_index_goals.png",
-    "figures/use_for_canva/map_*.png + spark_*.png"
+    "figures/use_for_canva/map_*.png + spark_*.png",
+    "figures/use_for_canva/spark_INDEX_region_*.png"
   ),
   written = c(
     file.exists(line_rgn_path),
     file.exists(line_index_path),
     file.exists(line_all_path),
     file.exists(map_path),
+    canva_written,
     canva_written
   ),
   description = c(
@@ -643,7 +747,9 @@ tibble(
     "Overall GoC INDEX status (region_0)",
     "Regional INDEX lines plus black Gulf average",
     paste0(scenario_year, " maps-only Index + 3x3 goal status"),
-    "Per-goal map + square region_0 black sparkline PNGs for Canva"
+    "Per-goal map + square Gulf-average black sparkline PNGs for Canva",
+    "Per-region square black INDEX sparkline PNGs for Canva"
   )
 )
 ```
+
