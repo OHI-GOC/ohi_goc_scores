@@ -224,7 +224,7 @@ table(scores_simple$cluster)
 # Summary stats by GOAL:
 goal_region_summary <- scores %>%
   filter(
-    # dimension == "status",
+    dimension == "status",
     year >= 2018,
     year <= 2025
   ) %>%
@@ -247,6 +247,9 @@ goal_region_summary <- scores %>%
   arrange(goal, rgn_id)
 
 goal_region_summary
+
+HS_region_summary<- goal_region_summary %>%
+  filter(goal %in% c("HS", "PRO", "FIL", "SEQ"))
 
 
 # Summary stats by GOAL for 2025:
@@ -275,7 +278,17 @@ goal_summary_2025 <- scores %>%
 
 goal_summary_2025
 
+trend_summary_2025 <- scores %>%
+    filter(
+    dimension == "trend",
+    year == 2025
+  ) %>%
+  arrange(goal)
 
+```
+
+
+```{r}
 # Summary stats by CLUSTER:
 cluster_region_summary <- scores_simple %>%
   filter(
