@@ -9,6 +9,7 @@ output: html_document
 library(sf)
 library(ggplot2)
 library(patchwork)
+library(dplyr)
 
 sf::sf_use_s2(FALSE)
 
@@ -23,23 +24,15 @@ out_dir<- file.path("/home/ferrer/ohi_goc_scores/figures")
 ```{r Read in data}
 
 # OHI SCORES
-scores <- read.csv(scores_path, stringsAsFactors = FALSE, na.strings = c("NA", ""))
-scores$year <- as.integer(scores$year)
+scores0 <- read.csv(scores_path, stringsAsFactors = FALSE, na.strings = c("NA", ""))
+scores0$year <- as.integer(scores$year)
 
-scores <- scores %>%
+scores <- scores0 %>%
   rename(rgn_id = region) %>%
   mutate(rgn_id = sub("^r", "R", rgn_id))
+```
 
-# Scope out the data:
-unique(scores$goal)
-unique(scores$dimension)
-
-score_status<- scores %>%
-  filter(dimension== "status")
-
-score_trends<- scores %>%
-  filter(dimension== "trend")
-
+```{r OHI mapping regions}
 # OHI REGIONS
 
 regions <- st_read(shp_path, quiet = TRUE)
@@ -61,6 +54,21 @@ region_order <- region_order[order(region_order$id), ]
 region_levels <- rev(region_order$rgn_id)
 ```
 
+```{r Scope out the data}
+# Scope out the data:
+unique(scores$goal)
+unique(scores$dimension)
+
+score_status<- scores %>%
+  filter(dimension== "status")
+
+score_trends<- scores %>%
+  filter(dimension== "trend")
+```
+
+
+## Colors and Filters:
+
 ```{r Plotting things}
 # Shared fill scale. Breaks are packed through the middle and top of the
 # 0-100 range, where most scores sit, so small gaps still change color.
@@ -80,6 +88,7 @@ SCORE_FILL <- function(legend_title) {
 
 # Legend order follows the boundary file, north to south.
 REGION_COLORS <- c(
+  "Region_0" = "black"
   "Region_1" = "#C03729",
   "Region_2" = "#E68C7C",
   "Region_3" = "#FC8F24",
@@ -117,6 +126,24 @@ GOAL_COLORS_focus <- c(
   INDEX = "black"
 )
 
+CLUSTER_COLORS<- c(
+  "environmental_health" = "#377EB8",
+  "resource_provisioning" = "#9CAF88",
+  "social_cultural_outcomes" = "#E69F00",
+  "INDEX" = "black")
+
+MAIN_REGIONS<- c(
+  "Region_1",
+  "Region_2",
+  "Region_3",
+  "Region_4",
+  "Region_5",
+  "Region_6",
+  "Region_7",
+  "Region_8",
+  "Region_9"
+)
+
 MAIN_GOALS<- c("CW",
                "HS",
                "BD",
@@ -139,6 +166,240 @@ MAIN_GOALS_noNP<- c("CW",
                "SP",
                "INDEX")
 ```
+
+# Assign clusters
+
+```{r Assign "clusters" on to all the goals}
+unique(scores$goal)
+
+index<- c("INDEX")
+
+# Ostrom's "resource system" cluster:
+enviro_cluster<- c(
+  "CW",
+  "HS", "PRO", "FIL", "SEQ",
+  "BD"
+)
+
+# Ostrom's "resource units" cluster:
+resource_cluster<- c(
+  "FP", "FIS", "MAR",
+  "AFO", "AO", "LCA",
+  "NP"
+)
+
+# Ostrom's "outcomes" cluster:
+outcomes_cluster<- c(
+  "LE", "LIV", "ECO",
+  "TR",
+  "SP", "LSP", "ICO", "CCE"
+)
+
+scores <- scores %>%
+  mutate(
+    cluster = case_when(
+      goal %in% index ~ "INDEX",
+      goal %in% enviro_cluster ~ "environmental_health",
+      goal %in% resource_cluster ~ "resource_provisioning",
+      goal %in% outcomes_cluster ~ "social_cultural_outcomes",
+      TRUE ~ NA_character_
+    )
+  )
+
+scores_simple<- scores %>%
+  filter(goal %in% MAIN_GOALS)
+# 1600 obs.  
+
+table(scores_simple$rgn_id)
+table(scores_simple$goal)
+table(scores_simple$cluster)
+
+```
+
+## Quick Summary Stats
+
+
+```{r Quick and easy summary stats}
+
+# Summary stats by GOAL:
+goal_region_summary <- scores %>%
+  filter(
+    # dimension == "status",
+    year >= 2018,
+    year <= 2025
+  ) %>%
+  group_by(goal, dimension, rgn_id) %>%
+  summarise(
+    n_years = n_distinct(year[!is.na(score)]),
+    mean_score = mean(score, na.rm = TRUE),
+    median_score = median(score, na.rm = TRUE),
+    sd_score = sd(score, na.rm = TRUE),
+    min_score = min(score, na.rm = TRUE),
+    max_score = max(score, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    across(
+      where(is.numeric) & !matches("n_years"),
+      ~round(.x, 2)
+    )
+  ) %>%
+  arrange(goal, rgn_id)
+
+goal_region_summary
+
+
+# Summary stats by GOAL for 2025:
+goal_summary_2025 <- scores %>%
+  filter(
+    dimension == "status",
+    year == 2025
+  ) %>%
+  group_by(goal, dimension) %>%
+  summarise(
+    n_years = n_distinct(year[!is.na(score)]),
+    mean_score = mean(score, na.rm = TRUE),
+    median_score = median(score, na.rm = TRUE),
+    sd_score = sd(score, na.rm = TRUE),
+    min_score = min(score, na.rm = TRUE),
+    max_score = max(score, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    across(
+      where(is.numeric) & !matches("n_years"),
+      ~round(.x, 2)
+    )
+  ) %>%
+  arrange(goal)
+
+goal_summary_2025
+
+
+# Summary stats by CLUSTER:
+cluster_region_summary <- scores_simple %>%
+  filter(
+    dimension == "status",
+    year >= 2018,
+    year <= 2025
+  ) %>%
+  group_by(cluster, rgn_id) %>%
+  summarise(
+    n_years = n_distinct(year[!is.na(score)]),
+    mean_score = mean(score, na.rm = TRUE),
+    median_score = median(score, na.rm = TRUE),
+    sd_score = sd(score, na.rm = TRUE),
+    min_score = min(score, na.rm = TRUE),
+    max_score = max(score, na.rm = TRUE),
+    .groups = "drop"
+    ) %>%
+  mutate(
+    across(
+      where(is.numeric) & !matches("n_years"),
+      ~round(.x, 2)
+    )
+  ) %>%
+  arrange(cluster, rgn_id) %>%
+  mutate(
+    cluster = factor(
+      cluster,
+      levels = c(
+        "INDEX",
+        "environmental_health",
+        "resource_provisioning",
+        "social_cultural_outcomes"
+      )
+    )
+  )
+
+cluster_region_summary
+
+# Summary stats by CLUSTER EXCLUDING NP (which drives high variability):
+cluster_region_summary_noNP <- scores_simple %>%
+  filter(goal %in% MAIN_GOALS_noNP) %>%
+  filter(
+    dimension == "status",
+    year >= 2018,
+    year <= 2025
+  ) %>%
+  group_by(cluster, rgn_id) %>%
+  summarise(
+    n_years = n_distinct(year[!is.na(score)]),
+    mean_score = mean(score, na.rm = TRUE),
+    median_score = median(score, na.rm = TRUE),
+    sd_score = sd(score, na.rm = TRUE),
+    min_score = min(score, na.rm = TRUE),
+    max_score = max(score, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    across(
+      where(is.numeric) & !matches("n_years"),
+      ~round(.x, 2)
+    )
+  ) %>%
+  arrange(cluster, rgn_id) %>%
+    mutate(
+    cluster = factor(
+      cluster,
+      levels = c(
+        "INDEX",
+        "environmental_health",
+        "resource_provisioning",
+        "social_cultural_outcomes"
+      )
+    )
+  )
+
+cluster_region_summary_noNP
+
+```
+
+# Plot mean and SD per cluster in each region
+
+```{r Summary plot}
+
+cluster_region_summary %>%
+  filter(rgn_id %in% MAIN_REGIONS) %>%
+ggplot(aes(x = cluster,
+           y = mean_score,
+           color = cluster)) +
+
+  geom_point(size = 2) +
+
+  geom_errorbar(
+    aes(ymin = mean_score - sd_score,
+        ymax = mean_score + sd_score),
+    width = 0.2
+  ) +
+
+  facet_wrap(~rgn_id) +
+
+  scale_color_manual(values = CLUSTER_COLORS) +
+
+  labs(
+    title = "Mean Scores by Cluster Across Regions",
+    subtitle = "Error bars represent ±1 standard deviation",
+    x = "Cluster",
+    y = "Mean Score",
+    color = "Cluster"
+  ) +
+
+  theme_bw() +
+
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ),
+    strip.text = element_text(face = "bold"),
+    plot.title = element_text(face = "bold"),
+    legend.position = "bottom"
+  )
+
+```
+
+
 
 # Simple map
 
@@ -233,6 +494,7 @@ ggplot(
 
 ```
 
+
 ```{r Which goal has changes the most over time?}
 
 library(dplyr)
@@ -277,161 +539,7 @@ ggplot(contributions,
 
 ```
 
-```{r Let's try an nmds plot}
-library(dplyr)
-library(tidyr)
-library(vegan)
-library(ggplot2)
-library(ggrepel)
 
-wide_df <- score_status %>%
-  filter(goal %in% MAIN_GOALS) %>%
-  pivot_wider(
-    id_cols = c(rgn_id, year),
-    names_from = goal,
-    values_from = score
-  )
-
-# Reigon_2 is missing LE scores, drop it for now:
-wide_df_clean <- wide_df %>%
-  filter(rgn_id != "Region_2")
-
-goal_matrix <- wide_df_clean %>%
-  select(-rgn_id, -year, -INDEX)
-
-goal_scaled <- scale(goal_matrix)
-
-set.seed(123)
-
-nmds <- metaMDS(
-  goal_scaled,
-  distance = "euclidean",
-  k = 2,
-  trymax = 100,
-  autotransform = FALSE
-)
-
-# Extract the NMDS coordinates
-# Extract site scores:
-sites <- as.data.frame(
-  scores(nmds, display = "sites")
-)
-
-# Add region and year information
-sites <- bind_cols(
-  sites,
-  wide_df_clean %>% select(rgn_id, year)
-)
-
-# Fit the nine goals as vectors:
-env <- envfit(
-  nmds,
-  goal_scaled,
-  permutations = 999
-)
-
-# Extract vector coordinates
-vectors <- as.data.frame(
-  scores(env, display = "vectors")
-)
-
-vectors$goal <- rownames(vectors)
-
-# Check significance
-env$vectors$pvals
-
-# Create nmds plot:
-ggplot(sites, aes(x = NMDS1, y = NMDS2)) +
-
-  # Connect years within each region
-  geom_path(
-    aes(group = rgn_id),
-    colour = "grey70",
-    arrow = arrow(length = unit(0.15, "cm"))
-  ) +
-
-  # Plot region-year observations
-  geom_point(
-    aes(colour = factor(year)),
-    size = 3
-  ) +
-
-  # Label years
-  geom_text_repel(
-    aes(label = year),
-    size = 3
-  ) +
-
-  # Add goal vectors
-  geom_segment(
-    data = vectors,
-    aes(
-      x = 0, y = 0,
-      xend = NMDS1 * 2,
-      yend = NMDS2 * 2
-    ),
-    inherit.aes = FALSE,
-    colour = "black",
-    arrow = arrow(length = unit(0.2, "cm"))
-  ) +
-
-  # Label goal vectors
-  geom_text_repel(
-    data = vectors,
-    aes(
-      x = NMDS1 * 2,
-      y = NMDS2 * 2,
-      label = goal
-    ),
-    inherit.aes = FALSE,
-    colour = "black",
-    size = 4
-  ) +
-
-  facet_wrap(~rgn_id) +
-
-  theme_bw() +
-
-  labs(
-    title = "Changes in goal profiles across regions",
-    subtitle = "NMDS ordination with fitted goal vectors",
-    colour = "Year",
-    x = "NMDS1",
-    y = "NMDS2"
-  )
-
-# Stress test:
-nmds$stress
-# 0.1774247 (Good!)
-
-# Extract vector correlations (r-squared)
-env$vectors$r
-
-# Combine results
-env_results <- data.frame(
-  goal = names(env$vectors$pvals),
-  r_squared = env$vectors$r,
-  p_value = env$vectors$pvals
-) %>%
-  arrange(desc(r_squared))
-
-env_results
-
-
-# Rank the goals by association strength:
-ggplot(env_results,
-       aes(x = reorder(goal, r_squared),
-           y = r_squared)) +
-  geom_col(fill = "steelblue") +
-  coord_flip() +
-  labs(
-    title = "Association of goals with NMDS configuration",
-    x = "Goal",
-    y = expression(R^2)
-  ) +
-  theme_bw()
-
-```
 
 ```{r Do some goals move together? Are they correlated?}
 
@@ -663,48 +771,6 @@ trend_plot
 
 trend_png <- file.path(out_dir, "OHI_index_trends.png")
 ggsave(trend_png, trend_plot, width = 9.5, height = 5.6, dpi = 200, bg = "white")
-```
-
-# Assign clusters
-
-```{r Assign "clusters" on to all the goals}
-unique(scores$goal)
-
-index<- c("INDEX")
-
-# Ostrom's "resource system" cluster:
-enviro_cluster<- c(
-  "CW",
-  "HS", "PRO", "FIL", "SEQ",
-  "BD"
-)
-
-# Ostrom's "resource units" cluster:
-resource_cluster<- c(
-  "FP", "FIS", "MAR",
-  "AFO", "AO", "LCA",
-  "NP"
-)
-
-# Ostrom's "outcomes" cluster:
-outcomes_cluster<- c(
-  "LE", "LIV", "ECO",
-  "TR",
-      # "AFO", "AO", "LCA",
-  "SP", "LSP", "ICO", "CCE"
-)
-
-scores <- scores %>%
-  mutate(
-    type = case_when(
-      goal %in% index ~ "INDEX",
-      goal %in% enviro_cluster ~ "resource_system",
-      goal %in% resource_cluster ~ "resource_units",
-      goal %in% outcomes_cluster ~ "outcomes",
-      TRUE ~ NA_character_
-    )
-  )
-
 ```
 
 ```{r Take scores by clusters}
@@ -1293,4 +1359,162 @@ summary(model5)
 
 ```
 
+
+# NMDS - ignore
+
+```{r Let's try an nmds plot}
+library(dplyr)
+library(tidyr)
+library(vegan)
+library(ggplot2)
+library(ggrepel)
+
+wide_df <- score_status %>%
+  filter(goal %in% MAIN_GOALS) %>%
+  pivot_wider(
+    id_cols = c(rgn_id, year),
+    names_from = goal,
+    values_from = score
+  )
+
+# Reigon_2 is missing LE scores, drop it for now:
+wide_df_clean <- wide_df %>%
+  filter(rgn_id != "Region_2")
+
+goal_matrix <- wide_df_clean %>%
+  select(-rgn_id, -year, -INDEX)
+
+goal_scaled <- scale(goal_matrix)
+
+set.seed(123)
+
+nmds <- metaMDS(
+  goal_scaled,
+  distance = "euclidean",
+  k = 2,
+  trymax = 100,
+  autotransform = FALSE
+)
+
+# Extract the NMDS coordinates
+# Extract site scores:
+sites <- as.data.frame(
+  scores(nmds, display = "sites")
+)
+
+# Add region and year information
+sites <- bind_cols(
+  sites,
+  wide_df_clean %>% select(rgn_id, year)
+)
+
+# Fit the nine goals as vectors:
+env <- envfit(
+  nmds,
+  goal_scaled,
+  permutations = 999
+)
+
+# Extract vector coordinates
+vectors <- as.data.frame(
+  scores(env, display = "vectors")
+)
+
+vectors$goal <- rownames(vectors)
+
+# Check significance
+env$vectors$pvals
+
+# Create nmds plot:
+ggplot(sites, aes(x = NMDS1, y = NMDS2)) +
+
+  # Connect years within each region
+  geom_path(
+    aes(group = rgn_id),
+    colour = "grey70",
+    arrow = arrow(length = unit(0.15, "cm"))
+  ) +
+
+  # Plot region-year observations
+  geom_point(
+    aes(colour = factor(year)),
+    size = 3
+  ) +
+
+  # Label years
+  geom_text_repel(
+    aes(label = year),
+    size = 3
+  ) +
+
+  # Add goal vectors
+  geom_segment(
+    data = vectors,
+    aes(
+      x = 0, y = 0,
+      xend = NMDS1 * 2,
+      yend = NMDS2 * 2
+    ),
+    inherit.aes = FALSE,
+    colour = "black",
+    arrow = arrow(length = unit(0.2, "cm"))
+  ) +
+
+  # Label goal vectors
+  geom_text_repel(
+    data = vectors,
+    aes(
+      x = NMDS1 * 2,
+      y = NMDS2 * 2,
+      label = goal
+    ),
+    inherit.aes = FALSE,
+    colour = "black",
+    size = 4
+  ) +
+
+  facet_wrap(~rgn_id) +
+
+  theme_bw() +
+
+  labs(
+    title = "Changes in goal profiles across regions",
+    subtitle = "NMDS ordination with fitted goal vectors",
+    colour = "Year",
+    x = "NMDS1",
+    y = "NMDS2"
+  )
+
+# Stress test:
+nmds$stress
+# 0.1774247 (Good!)
+
+# Extract vector correlations (r-squared)
+env$vectors$r
+
+# Combine results
+env_results <- data.frame(
+  goal = names(env$vectors$pvals),
+  r_squared = env$vectors$r,
+  p_value = env$vectors$pvals
+) %>%
+  arrange(desc(r_squared))
+
+env_results
+
+
+# Rank the goals by association strength:
+ggplot(env_results,
+       aes(x = reorder(goal, r_squared),
+           y = r_squared)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  labs(
+    title = "Association of goals with NMDS configuration",
+    x = "Goal",
+    y = expression(R^2)
+  ) +
+  theme_bw()
+
+```
 
