@@ -1,0 +1,594 @@
+---
+title: "Comparative trends: goals vs subgoals"
+subtitle: "Which subgoals (components) drive goal change in scores.csv?"
+format:
+  html:
+    toc: true
+    toc-location: left
+    code-fold: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+# Purpose
+
+This notebook checks wording like *"LE was driven largely by LIV"* by comparing **how much each subgoal moved** relative to its goal.
+
+**Terminology**
+
+- **Goal**: two letter acronym (e.g. LE)
+- **Subgoal** (or **component**): three letter acronym that feeds into a goal (e.g. LIV and ECO for LE)
+
+For goals that average subgoals with **equal weights** (e.g. LE = mean of LIV and ECO), the subgoal with the larger movement contributes more to the goal's change. Two complementary metrics are shown:
+
+1. **Status change (2018-2025)**: total points gained or lost over the full time series  
+2. **Recent trend**: the OHI `trend` score in the latest scenario year (yearly % change over the recent window)
+
+Equal weight does **not** mean equal contribution: it means each subgoal gets the same *share of the average*, so a more dynamic subgoal still pulls the goal more.
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(here)
+library(knitr)
+library(scales)
+library(patchwork)
+
+knitr::opts_chunk$set(fig.width = 9, fig.height = 4.5)
+
+scenario_year <- 2025
+start_year <- 2018
+
+# Near zero absolute change / trend: treat as "little change" for narrative helpers.
+near_zero_delta <- 0.5   # status points over the full window
+near_zero_trend <- 0.05  # OHI trend units
+```
+
+# Read scores
+
+```{r}
+#| label: read-scores
+# Prefer scores next to this document; fall back if here() is the repo root above.
+scores_path <- if (file.exists(here("scores.csv"))) {
+  here("scores.csv")
+} else if (file.exists(here("ohi_goc_scores", "scores.csv"))) {
+  here("ohi_goc_scores", "scores.csv")
+} else {
+  stop("Could not find scores.csv")
+}
+
+scores <- read_csv(scores_path, show_col_types = FALSE)
+
+region_labels <- c(
+  region_0 = "Gulf of California",
+  region_1 = "Western Upper Gulf",
+  region_2 = "Western Midriff Islands",
+  region_3 = "Western Central Gulf",
+  region_4 = "Western Southern Gulf",
+  region_5 = "Eastern Upper Gulf",
+  region_6 = "Eastern Midriff Islands",
+  region_7 = "Southern Sonora Coast",
+  region_8 = "Sinaloa Coast",
+  region_9 = "Southeastern Gulf"
+)
+
+goal_names <- c(
+  INDEX = "Overall ocean health",
+  AO = "Artisanal opportunities",
+  AFO = "Artisanal fishing opportunity",
+  LCA = "Local coastal access",
+  BD = "Biodiversity",
+  CW = "Clean waters",
+  FP = "Food provision",
+  FIS = "Fisheries",
+  MAR = "Mariculture",
+  HS = "Habitat services",
+  PRO = "Coastal protection",
+  FIL = "Pollution filtration",
+  SEQ = "Carbon sequestration",
+  LE = "Livelihoods and economies",
+  LIV = "Livelihoods",
+  ECO = "Economies",
+  NP = "Natural products",
+  SP = "Sense of place",
+  ICO = "Iconic species",
+  LSP = "Lasting special places",
+  CCE = "Coastal community engagement",
+  TR = "Tourism and recreation"
+)
+
+# Goals that have subgoals (components) in scores.csv.
+# `aggregation` documents how the goal status is built (for interpretation).
+goal_components <- tribble(
+  ~goal, ~subgoal, ~aggregation,
+  "LE", "LIV", "equal mean",
+  "LE", "ECO", "equal mean",
+  "AO", "AFO", "equal mean",
+  "AO", "LCA", "equal mean",
+  "FP", "FIS", "weighted mean (FIS/MAR weights)",
+  "FP", "MAR", "weighted mean (FIS/MAR weights)",
+  "HS", "PRO", "equal mean of subgoals",
+  "HS", "FIL", "equal mean of subgoals",
+  "HS", "SEQ", "equal mean of subgoals",
+  "SP", "ICO", "equal mean",
+  "SP", "LSP", "equal mean",
+  "SP", "CCE", "equal mean"
+)
+
+# Goals with no subgoals in scores.csv.
+goals_without_subgoals <- c("BD", "CW", "NP", "TR")
+```
+
+# Helpers
+
+```{r}
+#| label: helpers
+status_change <- function(dat, year_start = start_year, year_end = scenario_year) {
+  dat %>%
+    filter(dimension == "status", year %in% c(year_start, year_end)) %>%
+    select(goal, region, year, score) %>%
+    pivot_wider(names_from = year, values_from = score, names_prefix = "y") %>%
+    mutate(
+      status_start = .data[[paste0("y", year_start)]],
+      status_end = .data[[paste0("y", year_end)]],
+      delta = status_end - status_start
+    ) %>%
+    select(goal, region, status_start, status_end, delta)
+}
+
+latest_trend <- function(dat, year_end = scenario_year) {
+  dat %>%
+    filter(dimension == "trend", year == year_end) %>%
+    select(goal, region, trend = score)
+}
+
+# Share of goal status change attributable to each subgoal under equal weights.
+# For equal-mean goals: goal_delta ≈ mean(subgoal_deltas), so each subgoal's
+# signed contribution is subgoal_delta / n_present. Relative magnitude uses |delta|.
+compare_goal <- function(goal_code, region_code, year_start = start_year,
+                         year_end = scenario_year) {
+  components <- goal_components %>% filter(goal == goal_code)
+  if (nrow(components) == 0) {
+    return(tibble())
+  }
+
+  codes <- c(goal_code, components$subgoal)
+  fam <- scores %>% filter(goal %in% codes, region == region_code)
+
+  deltas <- status_change(fam, year_start, year_end)
+  trends <- latest_trend(fam, year_end)
+
+  goal_delta <- deltas$delta[deltas$goal == goal_code]
+  goal_trend <- trends$trend[trends$goal == goal_code]
+  n_subgoals_with_delta <- sum(
+    !is.na(deltas$delta[deltas$goal %in% components$subgoal])
+  )
+
+  components %>%
+    # Drop the goal column before joining status/trend rows (also keyed by goal).
+    select(-goal) %>%
+    left_join(deltas, by = c("subgoal" = "goal")) %>%
+    left_join(trends, by = c("subgoal" = "goal")) %>%
+    mutate(
+      goal = goal_code,
+      region = region_code,
+      goal_delta = goal_delta,
+      goal_trend = goal_trend,
+      abs_delta = abs(delta),
+      abs_trend = abs(trend),
+      # Equal-weight contribution to goal status change (points).
+      equal_wt_contribution = if_else(
+        aggregation == "equal mean" | aggregation == "equal mean of subgoals",
+        delta / n_subgoals_with_delta,
+        NA_real_
+      ),
+      # Share of total absolute subgoal movement (among non-NA subgoals).
+      share_of_abs_delta = abs_delta / sum(abs_delta, na.rm = TRUE),
+      share_of_abs_trend = abs_trend / sum(abs_trend, na.rm = TRUE)
+    ) %>%
+    select(
+      goal, subgoal, aggregation, region,
+      status_start, status_end, delta, abs_delta, share_of_abs_delta,
+      equal_wt_contribution, goal_delta,
+      trend, abs_trend, share_of_abs_trend, goal_trend
+    )
+}
+
+driver_phrase <- function(goal_code, region_code = "region_0",
+                          metric = c("delta", "trend"),
+                          year_start = start_year, year_end = scenario_year) {
+  metric <- match.arg(metric)
+  cmp <- compare_goal(goal_code, region_code, year_start, year_end)
+  if (nrow(cmp) == 0) {
+    return(NA_character_)
+  }
+
+  agg <- unique(cmp$aggregation)
+  equal_wt <- all(agg %in% c("equal mean", "equal mean of subgoals"))
+
+  if (metric == "delta") {
+    vals <- cmp$abs_delta
+    near <- near_zero_delta
+    label <- "status change"
+  } else {
+    vals <- cmp$abs_trend
+    near <- near_zero_trend
+    label <- "recent trend"
+  }
+
+  if (all(is.na(vals)) || all(vals < near, na.rm = TRUE)) {
+    return(paste0(
+      goal_code, ": subgoals show little ", label,
+      " (", year_start, "-", year_end, " / trend ", year_end, ")."
+    ))
+  }
+
+  ranked <- cmp %>%
+    filter(!is.na(.data[[if (metric == "delta") "abs_delta" else "abs_trend"]])) %>%
+    arrange(desc(.data[[if (metric == "delta") "abs_delta" else "abs_trend"]]))
+
+  top <- ranked$subgoal[[1]]
+  top_val <- if (metric == "delta") ranked$delta[[1]] else ranked$trend[[1]]
+  second <- if (nrow(ranked) >= 2) ranked$subgoal[[2]] else NA_character_
+  second_val <- if (nrow(ranked) >= 2) {
+    if (metric == "delta") ranked$delta[[2]] else ranked$trend[[2]]
+  } else {
+    NA_real_
+  }
+
+  more_dynamic <- if (!is.na(second)) {
+    paste0(
+      top, " was more dynamic than ", second,
+      " (", round(top_val, 2), " vs ", round(second_val, 2), ")"
+    )
+  } else {
+    paste0(top, " (", round(top_val, 2), ")")
+  }
+
+  weight_note <- if (equal_wt) {
+    "With equal weights, the larger magnitude subgoal contributes more to goal change."
+  } else {
+    paste0(
+      "Note: ", goal_code, " uses ", paste(unique(agg), collapse = "; "),
+      ": magnitude alone does not equal contribution without the weights."
+    )
+  }
+
+  paste0(
+    "Changes in ", goal_code, " were driven largely by ", top,
+    ", which was more dynamic than the other subgoal(s) on ", label, ". ",
+    more_dynamic, ". ", weight_note
+  )
+}
+
+format_cmp_table <- function(cmp) {
+  cmp %>%
+    mutate(
+      region_label = unname(region_labels[region]),
+      goal_name = unname(goal_names[goal]),
+      subgoal_name = unname(goal_names[subgoal]),
+      delta = round(delta, 2),
+      abs_delta = round(abs_delta, 2),
+      share_of_abs_delta = percent(share_of_abs_delta, accuracy = 0.1),
+      equal_wt_contribution = round(equal_wt_contribution, 2),
+      goal_delta = round(goal_delta, 2),
+      trend = round(trend, 2),
+      abs_trend = round(abs_trend, 2),
+      share_of_abs_trend = percent(share_of_abs_trend, accuracy = 0.1),
+      goal_trend = round(goal_trend, 2)
+    ) %>%
+    select(
+      goal, subgoal, aggregation, region_label,
+      status_start, status_end, delta, abs_delta, share_of_abs_delta,
+      equal_wt_contribution, goal_delta,
+      trend, abs_trend, share_of_abs_trend, goal_trend
+    )
+}
+```
+
+# Gulf of California summary (`region_0`)
+
+Focus region for manuscript wording. Change `focus_region` below to inspect a coastal region.
+
+```{r}
+#| label: focus-region
+focus_region <- "region_0"
+focus_label <- unname(region_labels[focus_region])
+```
+
+## Side by side for every goal with subgoals
+
+```{r}
+#| label: goc-comparison-table
+goc_cmp <- map_dfr(
+  unique(goal_components$goal),
+  ~ compare_goal(.x, focus_region)
+) %>%
+  format_cmp_table()
+
+goc_cmp %>%
+  kable(
+    caption = paste0(
+      "Goal vs subgoal movement: ", focus_label, ", ",
+      start_year, "-", scenario_year, " status Δ and ", scenario_year, " trend"
+    )
+  )
+```
+
+## Suggested wording (auto draft)
+
+These sentences are drafting aids from the numbers above: edit for tone before using in text.
+
+```{r}
+#| label: goc-phrases
+phrases <- tibble(
+  goal = unique(goal_components$goal),
+  from_status_delta = map_chr(
+    unique(goal_components$goal),
+    ~ driver_phrase(.x, focus_region, metric = "delta")
+  ),
+  from_recent_trend = map_chr(
+    unique(goal_components$goal),
+    ~ driver_phrase(.x, focus_region, metric = "trend")
+  )
+)
+
+phrases %>% kable(caption = paste0("Draft driver sentences: ", focus_label))
+```
+
+### LE check (the motivating example)
+
+```{r}
+#| label: le-spotlight
+le_cmp <- compare_goal("LE", focus_region)
+
+le_cmp %>%
+  format_cmp_table() %>%
+  kable(caption = paste0("LE and its subgoals: ", focus_label))
+
+cat(
+  "\n**Status change wording:**\n\n",
+  driver_phrase("LE", focus_region, "delta"),
+  "\n\n**Recent trend wording:**\n\n",
+  driver_phrase("LE", focus_region, "trend"),
+  "\n"
+)
+```
+
+For equal weight LE: if `|Δ LIV| > |Δ ECO|`, then LIV contributed more points to the LE average change over `r start_year`-`r scenario_year`. The same logic applies to recent trend magnitudes.
+
+```{r}
+#| label: le-bars
+#| fig-cap: "LE subgoals: status change vs recent trend magnitude"
+le_plot_dat <- le_cmp %>%
+  mutate(
+    subgoal = factor(subgoal, levels = c("LIV", "ECO")),
+    delta_label = paste0(if_else(delta >= 0, "+", ""), round(delta, 2)),
+    trend_label = paste0(if_else(trend >= 0, "+", ""), round(trend, 2))
+  )
+
+p_delta <- ggplot(le_plot_dat, aes(subgoal, delta, fill = subgoal)) +
+  geom_col(width = 0.6) +
+  geom_hline(yintercept = 0, linewidth = 0.3) +
+  geom_hline(
+    yintercept = unique(le_plot_dat$goal_delta),
+    linetype = "dashed",
+    color = "grey30"
+  ) +
+  annotate(
+    "text",
+    x = 1.5,
+    y = unique(le_plot_dat$goal_delta),
+    label = paste0("LE Δ = ", round(unique(le_plot_dat$goal_delta), 2)),
+    vjust = -0.5,
+    size = 3,
+    color = "grey30"
+  ) +
+  scale_fill_manual(values = c(LIV = "#5B8C5A", ECO = "#C5A46E"), guide = "none") +
+  labs(
+    title = "Status change (points)",
+    subtitle = paste0(focus_label, ", ", start_year, "-", scenario_year),
+    x = NULL,
+    y = "Δ status"
+  ) +
+  theme_bw(base_size = 12)
+
+p_trend <- ggplot(le_plot_dat, aes(subgoal, trend, fill = subgoal)) +
+  geom_col(width = 0.6) +
+  geom_hline(yintercept = 0, linewidth = 0.3) +
+  geom_hline(
+    yintercept = unique(le_plot_dat$goal_trend),
+    linetype = "dashed",
+    color = "grey30"
+  ) +
+  annotate(
+    "text",
+    x = 1.5,
+    y = unique(le_plot_dat$goal_trend),
+    label = paste0("LE trend = ", round(unique(le_plot_dat$goal_trend), 2)),
+    vjust = -0.5,
+    size = 3,
+    color = "grey30"
+  ) +
+  scale_fill_manual(values = c(LIV = "#5B8C5A", ECO = "#C5A46E"), guide = "none") +
+  labs(
+    title = "Recent trend",
+    subtitle = paste0(focus_label, ", trend ", scenario_year),
+    x = NULL,
+    y = "Trend score"
+  ) +
+  theme_bw(base_size = 12)
+
+p_delta + p_trend + patchwork::plot_layout(ncol = 2)
+```
+
+# All goals with subgoals: magnitude comparison
+
+```{r}
+#| label: all-goals-plot
+#| fig-cap: "Absolute status change by subgoal (Gulf of California)"
+#| fig-height: 6
+plot_cmp <- map_dfr(
+  unique(goal_components$goal),
+  ~ compare_goal(.x, focus_region)
+) %>%
+  mutate(
+    goal = factor(goal, levels = c("LE", "FP", "AO", "HS", "SP")),
+    subgoal_label = paste0(subgoal, "\n(", aggregation %>% str_replace(" .*", ""), ")")
+  )
+
+ggplot(plot_cmp, aes(subgoal, abs_delta, fill = abs_delta)) +
+  geom_col(width = 0.7) +
+  geom_text(
+    aes(label = round(delta, 1)),
+    vjust = -0.3,
+    size = 3
+  ) +
+  facet_wrap(~ goal, scales = "free_x", nrow = 1) +
+  scale_fill_gradient(low = "#E8EEF2", high = "#1F4E79", guide = "none") +
+  labs(
+    title = paste0("Which subgoal moved more? (|Δ status|, ", focus_label, ")"),
+    subtitle = paste0(
+      "Bar height = absolute status change ", start_year, "-", scenario_year,
+      "; label = signed Δ. Equal weight goals: larger bar ≈ stronger driver."
+    ),
+    x = NULL,
+    y = "|Δ status|"
+  ) +
+  theme_bw(base_size = 12) +
+  theme(strip.text = element_text(face = "bold"))
+```
+
+```{r}
+#| label: all-goals-trend-plot
+#| fig-cap: "Absolute recent trend by subgoal (Gulf of California)"
+#| fig-height: 6
+ggplot(plot_cmp, aes(subgoal, abs_trend, fill = abs_trend)) +
+  geom_col(width = 0.7, na.rm = TRUE) +
+  geom_text(
+    aes(label = ifelse(is.na(trend), "NA", round(trend, 2))),
+    vjust = -0.3,
+    size = 3
+  ) +
+  facet_wrap(~ goal, scales = "free_x", nrow = 1) +
+  scale_fill_gradient(low = "#F5E6D3", high = "#8B4513", guide = "none", na.value = "grey90") +
+  labs(
+    title = paste0("Which subgoal has the larger recent trend? (", focus_label, ")"),
+    subtitle = paste0("Bar height = |trend| in ", scenario_year, "; label = signed trend"),
+    x = NULL,
+    y = "|trend|"
+  ) +
+  theme_bw(base_size = 12) +
+  theme(strip.text = element_text(face = "bold"))
+```
+
+# Goals without subgoals
+
+These goals have no subgoals in `scores.csv`. Their change is not decomposed further here.
+
+```{r}
+#| label: goals-without-subgoals
+solo_status <- status_change(
+  scores %>% filter(goal %in% goals_without_subgoals, region == focus_region)
+)
+solo_trends <- latest_trend(
+  scores %>% filter(goal %in% goals_without_subgoals, region == focus_region)
+)
+
+solo_status %>%
+  left_join(solo_trends, by = c("goal", "region")) %>%
+  mutate(
+    goal_name = unname(goal_names[goal]),
+    delta = round(delta, 2),
+    trend = round(trend, 2)
+  ) %>%
+  select(goal, goal_name, status_start, status_end, delta, trend) %>%
+  kable(caption = paste0("Goals without subgoals: ", focus_label))
+```
+
+# Regional consistency
+
+For each goal, count how often each subgoal has the largest `|Δ|` across regions 1 to 9 (and whether that matches `region_0`).
+
+```{r}
+#| label: regional-drivers
+#| fig-height: 5
+regional <- map_dfr(
+  unique(goal_components$goal),
+  function(g) {
+    map_dfr(paste0("region_", 1:9), function(r) {
+      cmp <- compare_goal(g, r)
+      if (nrow(cmp) == 0 || all(is.na(cmp$abs_delta))) {
+        return(tibble(
+          goal = g, region = r,
+          top_by_delta = NA_character_, top_by_trend = NA_character_
+        ))
+      }
+      tibble(
+        goal = g,
+        region = r,
+        top_by_delta = cmp$subgoal[which.max(replace_na(cmp$abs_delta, -Inf))],
+        top_by_trend = {
+          if (all(is.na(cmp$abs_trend))) NA_character_ else {
+            cmp$subgoal[which.max(replace_na(cmp$abs_trend, -Inf))]
+          }
+        }
+      )
+    })
+  }
+)
+
+goc_tops <- map_dfr(unique(goal_components$goal), function(g) {
+  cmp <- compare_goal(g, "region_0")
+  tibble(
+    goal = g,
+    goc_top_delta = if (all(is.na(cmp$abs_delta))) NA_character_ else {
+      cmp$subgoal[which.max(replace_na(cmp$abs_delta, -Inf))]
+    },
+    goc_top_trend = if (all(is.na(cmp$abs_trend))) NA_character_ else {
+      cmp$subgoal[which.max(replace_na(cmp$abs_trend, -Inf))]
+    }
+  )
+})
+
+regional_summary <- regional %>%
+  filter(!is.na(top_by_delta)) %>%
+  count(goal, top_by_delta, name = "n_regions_largest_abs_delta") %>%
+  left_join(goc_tops, by = "goal") %>%
+  arrange(goal, desc(n_regions_largest_abs_delta))
+
+regional_summary %>%
+  kable(caption = "How often each subgoal has the largest |Δ status| across regions 1 to 9")
+
+ggplot(
+  regional %>% filter(!is.na(top_by_delta)),
+  aes(region, goal, fill = top_by_delta)
+) +
+  geom_tile(color = "white") +
+  scale_fill_brewer(palette = "Set2", name = "Largest |Δ|") +
+  labs(
+    title = "Dominant subgoal by |status Δ| in each region",
+    subtitle = paste0(start_year, "-", scenario_year),
+    x = NULL,
+    y = NULL
+  ) +
+  theme_bw(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+# Interpretation notes
+
+- **Equal weight goals (LE, AO, SP, HS status):** goal status is the mean of available subgoals. Over a fixed window, goal `Δ ≈ mean(subgoal Δ)`. The subgoal with larger `|Δ|` contributes more to the goal's movement. Same intuition for comparing `|trend|` when you care about recent direction/pace.
+- **FP:** status is a *weighted* mean of FIS and MAR. A large MAR swing can matter less than a smaller FIS swing if fisheries weight is high: check `FP_fis_weights` before claiming a driver from magnitude alone.
+- **HS trend:** in the scoring code, HS trend is the mean of subgoal trends (not always identical to the trend of the mean status pattern used elsewhere).
+- **Missing subgoals** (e.g. LCA, CCE): they are dropped from the mean; the goal then tracks the remaining subgoal(s).
+- Prefer phrasing like: *"Changes in LE were driven largely by LIV, which was more dynamic than ECO"* rather than implying unequal *weights*.
+
+# Session info
+
+```{r}
+#| label: session
+sessionInfo()
+```

@@ -65,17 +65,17 @@ goal_map_order <- c("LE", "CW", "NP", "AO", "FP", "BD", "SP", "TR", "HS")
 
 # Plain-language names for figure titles (general audience).
 goal_display_names <- c(
-  Index = "Overall ocean health",
-  INDEX = "Overall ocean health",
-  AO = "Artisanal fishing opportunity",
+  Index = "Overall Ocean Health",
+  INDEX = "Overall Ocean Health",
+  AO = "Access opportunities",
   BD = "Biodiversity",
-  CW = "Clean waters",
+  CW = "Clean Waters",
   FP = "Food Provisioning",
-  HS = "Habitat services",
-  LE = "Livelihoods and economies",
-  NP = "Natural products",
-  SP = "Sense of place",
-  TR = "Tourism and recreation"
+  HS = "Habitat Services",
+  LE = "Livelihoods & Economies",
+  NP = "Natural Products",
+  SP = "Sense of Place",
+  TR = "Tourism & Recreation"
 )
 
 trend_phrase <- function(arrow) {
