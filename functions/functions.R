@@ -228,6 +228,50 @@ add_problem <- function(problems, row, problem) {
   )
 }
 
+# Add one calculated weight file to layers.csv.
+# An existing row with the same layer id is replaced.
+# sync_layers() rewrites layers.csv from the layer list, so this row
+# has to be added again after that.
+register_weight_layer <- function(
+  weight_id,
+  layer_name,
+  description,
+  units = "0 or 1",
+  score_range = "0 to 1",
+  layers_registry = here::here("layers.csv")
+) {
+  if (!file.exists(layers_registry)) {
+    stop("layers.csv was not found at ", layers_registry, call. = FALSE)
+  }
+
+  layers <- read_csv(layers_registry, show_col_types = FALSE)
+  names(layers) <- str_trim(names(layers))
+  layers <- layers %>%
+    filter(is.na(layer_id) | layer_id != weight_id)
+
+  row <- tibble(
+    layer_id = weight_id,
+    layer_name = layer_name,
+    layer_type = "weights",
+    file_path = NA_character_,
+    file_name = paste0(weight_id, ".csv"),
+    ingest_t.f = FALSE,
+    name_data_fld = "weight",
+    units = units,
+    description = description,
+    status = "calculated",
+    `other notes` = "Created from layers already in the layers folder."
+  )
+
+  if ("score_range" %in% names(layers)) {
+    row$score_range <- score_range
+  }
+
+  layers <- bind_rows(layers, row)
+  write_csv(layers, layers_registry)
+  message("Added ", weight_id, " to ", layers_registry)
+}
+
 csv_export_url <- function(layers_url) {
   if (grepl("/export", layers_url)) {
     return(layers_url)
