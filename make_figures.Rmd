@@ -67,7 +67,7 @@ goal_map_order <- c("LE", "CW", "NP", "AO", "FP", "BD", "SP", "TR", "HS")
 goal_display_names <- c(
   Index = "Overall Ocean Health",
   INDEX = "Overall Ocean Health",
-  AO = "Access opportunities",
+  AO = "Access Opportunities",
   BD = "Biodiversity",
   CW = "Clean Waters",
   FP = "Food Provisioning",
@@ -436,15 +436,15 @@ One panel per region (excluding the Gulf-wide average and INDEX), with a line fo
 
 ```{r goal-scores-per-rgn}
 goal_colors <- c(
-  FP = "#8E2F4A",
-  AO = "#E04B3A",
-  NP = "#E07A32",
-  HS = "#E39B3A",
-  TR = "#E6C84A",
-  CW = "#3AA0A0",
-  BD = "#3E5BA8",
-  LE = "#C5D46A",
-  SP = "#7FCB86"
+  LE = "#d7c137",
+  HS = "#d2a22e",
+  NP = "#de692e",
+  AO = "#b85136",
+  FP = "#a73953",
+  TR = "#a8b64c",
+  SP = "#4cbd8a",
+  BD = "#3a7dbd",
+  CW = "#51a0a0"
 )
 
 score_status_by_rgn <- scores %>%
