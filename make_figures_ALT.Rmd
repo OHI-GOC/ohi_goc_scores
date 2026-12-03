@@ -629,8 +629,20 @@ goal_color_options <- list(
     LE = "#90013A", TR = "#B9375B", SP = "#E35F7D",
     FP = "#243E9D", NP = "#525EC3", AO = "#7B81EB",
     CW = "#6D2584", HS = "#924AA9", BD = "#B96ED0"
+  ),
+  # Option 6 ignores the regional colors: chosen purely for legibility.
+  # Orange, purple, and teal are far apart in hue and stay separable for
+  # normal vision, protan, deutan, and tritan. Within each cluster the three
+  # shades are spaced widely in lightness (dark, mid, light).
+  "Option 6: orange, purple, teal" = c(
+    LE = "#6B3301", TR = "#B45903", SP = "#F68A34",
+    FP = "#532696", NP = "#8B58CE", AO = "#C28EFF",
+    CW = "#024B44", HS = "#058076", BD = "#0BBAAB"
   )
 )
+
+# Line opacity per option (points are always fully opaque). Option 6 uses 0.8.
+goal_color_option_alpha <- c(1, 1, 1, 1, 1, 0.8)
 ```
 
 ```{r goal-color-options-rgn}
@@ -704,9 +716,14 @@ goal_color_options_plot <- function(palette, title, line_alpha = 1) {
 
 goal_color_option_paths <- character(0)
 for (i in seq_along(goal_color_options)) {
+  option_title <- names(goal_color_options)[i]
+  if (goal_color_option_alpha[i] < 1) {
+    option_title <- paste0(option_title, ", line opacity ", goal_color_option_alpha[i])
+  }
   option_plot <- goal_color_options_plot(
     goal_color_options[[i]],
-    names(goal_color_options)[i]
+    option_title,
+    line_alpha = goal_color_option_alpha[i]
   )
   option_path <- file.path(fig_dir, paste0("goal_color_option_", i, ".png"))
   ggsave(
@@ -856,6 +873,7 @@ if (!has_shapefile) {
     border_width = 0.30,
     land_border_color = "grey70",
     land_border_width = 0.25,
+    land_fill = "grey92",
     # "marine" = tight on water regions; "full" = include complete land polygons.
     extent = c("marine", "full"),
     bbox_pad = 0.05,
@@ -880,7 +898,7 @@ if (!has_shapefile) {
     ggplot() +
       geom_sf(
         data = land,
-        fill = "grey92",
+        fill = land_fill,
         color = land_border_color,
         linewidth = land_border_width
       ) +
@@ -1094,7 +1112,14 @@ if (!has_shapefile) {
 
   # Canva-style composite: regional status map (left) + titled sparkline (right).
   # Side-by-side patchwork (no inset / no forced squish).
-  make_map_spark_composite <- function(label, arrow = NULL) {
+  # Map colors can be overridden (defaults give the standard grey-land look).
+  make_map_spark_composite <- function(
+    label,
+    arrow = NULL,
+    region_border_color = "grey20",
+    land_fill = "grey92",
+    land_border_color = "grey70"
+  ) {
     nice_name <- display_name(label)
     bg <- "white"
 
@@ -1104,9 +1129,10 @@ if (!has_shapefile) {
       show_legend = FALSE,
       title = NULL,
       # Dark grey region edges; light grey state outlines (same as other maps).
-      border_color = "grey20",
+      border_color = region_border_color,
       border_width = 0.30,
-      land_border_color = "grey70",
+      land_fill = land_fill,
+      land_border_color = land_border_color,
       land_border_width = 0.25,
       # Show complete land polygons (no clipped state edges).
       extent = "full",
@@ -1674,6 +1700,200 @@ if (file.exists(globe_path)) {
 }
 ```
 
+# Index map only (white states, dark blue region outlines)
+
+The 2025 `INDEX` map by region with no sparkline or title. The map shows the complete state polygons (full land extent), with states filled white and outlined in grey, and the marine region outlines in dark blue. Region fill still uses the status color scale.
+
+```{r map-index-white}
+map_index_white_path <- here("figures", "map_INDEX_white_states.png")
+
+if (!has_shapefile) {
+  message("Skipping white-state INDEX map: shapefile not found.")
+} else {
+  bg_white <- "white"
+  index_pad <- 0.02
+
+  p_index_white <- make_status_map(
+    "Index",
+    title_size = 1,
+    show_legend = FALSE,
+    title = NULL,
+    border_color = "black",     # dark blue region outlines
+    border_width = 0.35,
+    land_fill = "white",          # states filled white
+    land_border_color = "grey55", # grey state outlines
+    land_border_width = 0.30,
+    extent = "full",              # whole states, not clipped to the water
+    bbox_pad = index_pad,
+    pad_right = 0
+  ) +
+    labs(title = NULL) +
+    theme(
+      plot.title = element_blank(),
+      plot.background = element_rect(fill = bg_white, color = NA),
+      panel.background = element_rect(fill = bg_white, color = NA),
+      plot.margin = margin(8, 8, 8, 8)
+    )
+
+  # Size the canvas to the map's shape so there is little empty space.
+  xspan <- diff(as.numeric(full_bbox[c("xmin", "xmax")])) * (1 + 2 * index_pad)
+  yspan <- diff(as.numeric(full_bbox[c("ymin", "ymax")])) * (1 + 2 * index_pad)
+  map_aspect <- if (isTRUE(sf::st_is_longlat(regions))) {
+    mid_lat <- mean(as.numeric(full_bbox[c("ymin", "ymax")]))
+    yspan / (xspan * cos(mid_lat * pi / 180))
+  } else {
+    yspan / xspan
+  }
+
+  ggsave(
+    map_index_white_path,
+    p_index_white,
+    width = 6,
+    height = 6 * map_aspect + 0.3,
+    dpi = 300,
+    bg = bg_white
+  )
+}
+```
+
+```{r map-index-white-show, echo=FALSE}
+if (file.exists(map_index_white_path)) {
+  knitr::include_graphics(map_index_white_path)
+}
+```
+
+# Cluster contributions to INDEX change (one bar chart per region)
+
+`INDEX` in each region is the equal-weight mean of the nine goal status scores, so each goal contributes `status / (number of goals present)` to `INDEX`. A cluster's contribution is the sum of those pieces over its three goals in `scenario_year` minus the same sum in `start_year`. The three clusters add up to the change in `INDEX`. One PNG per region is saved to `figures/cluster_figs/` as `cluster_bar_region_<n>.png`, all on the same x-axis range so they can be compared side by side in Canva.
+
+```{r cluster-contribution}
+cluster_start_year <- 2018
+
+cluster_map <- tibble(
+  goal = c("LE", "TR", "SP", "FP", "NP", "AO", "CW", "HS", "BD"),
+  cluster = rep(
+    c("Social & Cultural", "Natural Resources", "Environmental"),
+    each = 3
+  )
+)
+
+# Mid tone of each cluster's Option 3 palette
+cluster_colors <- c(
+  "Social & Cultural" = "#9A5723",
+  "Natural Resources" = "#924AA9",
+  "Environmental" = "#2F7A64"
+)
+
+cluster_contrib <- scores %>%
+  filter(
+    dimension == "status",
+    goal %in% cluster_map$goal,
+    region %in% names(region_labels),
+    year %in% c(cluster_start_year, scenario_year)
+  ) %>%
+  group_by(region, year) %>%
+  mutate(share = score / sum(!is.na(score))) %>%
+  ungroup() %>%
+  left_join(cluster_map, by = "goal") %>%
+  group_by(region, cluster, year) %>%
+  summarise(piece = sum(share, na.rm = TRUE), .groups = "drop") %>%
+  pivot_wider(names_from = year, values_from = piece, names_prefix = "y") %>%
+  mutate(
+    contribution = .data[[paste0("y", scenario_year)]] -
+      .data[[paste0("y", cluster_start_year)]],
+    region_num = as.integer(sub("region_", "", region)),
+    cluster = factor(
+      cluster,
+      levels = rev(c("Social & Cultural", "Natural Resources", "Environmental"))
+    )
+  )
+
+# Check: cluster contributions should sum to the INDEX change in each region.
+cluster_index_check <- scores %>%
+  filter(
+    dimension == "status",
+    goal == "INDEX",
+    region %in% names(region_labels),
+    year %in% c(cluster_start_year, scenario_year)
+  ) %>%
+  select(region, year, score) %>%
+  pivot_wider(names_from = year, values_from = score, names_prefix = "y") %>%
+  mutate(
+    index_change = .data[[paste0("y", scenario_year)]] -
+      .data[[paste0("y", cluster_start_year)]]
+  ) %>%
+  left_join(
+    cluster_contrib %>%
+      group_by(region) %>%
+      summarise(sum_clusters = sum(contribution), .groups = "drop"),
+    by = "region"
+  ) %>%
+  select(region, index_change, sum_clusters)
+cluster_index_check
+
+# Shared x-axis across regions so the charts are comparable.
+cluster_x_range <- range(c(0, cluster_contrib$contribution))
+cluster_x_range <- cluster_x_range + c(-1, 1) * 0.05 * diff(cluster_x_range)
+
+cluster_fig_dir <- here("figures", "cluster_figs")
+dir.create(cluster_fig_dir, showWarnings = FALSE, recursive = TRUE)
+
+make_cluster_bar <- function(region_id) {
+  region_num <- as.integer(sub("region_", "", region_id))
+  region_title <- paste0("Region ", region_num, ": ", unname(region_labels[region_id]))
+
+  ggplot(
+    cluster_contrib %>% filter(region == region_id),
+    aes(x = contribution, y = cluster, fill = cluster)
+  ) +
+    geom_col(width = 0.75) +
+    geom_vline(xintercept = 0, linetype = "dashed", color = "grey15") +
+    scale_fill_manual(values = cluster_colors, guide = "none") +
+    scale_x_continuous(limits = cluster_x_range) +
+    labs(
+      title = region_title,
+      subtitle = paste0(cluster_start_year, "\u2013", scenario_year),
+      x = "Contribution to INDEX change (points)",
+      y = NULL
+    ) +
+    pub_theme(base_size = 11) +
+    theme(
+      text = element_text(family = fig_font),
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.background = element_rect(fill = "white", color = NA),
+      panel.grid.minor = element_blank(),
+      plot.title = element_text(face = "bold", size = 12)
+    )
+}
+
+cluster_bar_files <- purrr::map_dfr(names(region_labels), function(region_id) {
+  region_num <- as.integer(sub("region_", "", region_id))
+  out_file <- file.path(
+    cluster_fig_dir,
+    paste0("cluster_bar_region_", region_num, ".png")
+  )
+  ggsave(
+    out_file,
+    make_cluster_bar(region_id),
+    width = 5,
+    height = 3,
+    dpi = 300,
+    bg = "white"
+  )
+  tibble(
+    region = region_id,
+    file = paste0("figures/cluster_figs/cluster_bar_region_", region_num, ".png")
+  )
+})
+cluster_bar_files
+```
+
+```{r cluster-contribution-show, echo=FALSE}
+if (nrow(cluster_bar_files) > 0 && file.exists(here(cluster_bar_files$file[[1]]))) {
+  knitr::include_graphics(here(cluster_bar_files$file[[1]]))
+}
+```
+
 # Output files
 
 ```{r outputs}
@@ -1711,9 +1931,12 @@ tibble(
     "figures/goal_color_option_3.png",
     "figures/goal_color_option_4.png",
     "figures/goal_color_option_5.png",
+    "figures/goal_color_option_6.png",
     "figures/goal_color_option_3_alpha.png",
     "figures/map_2025_index_goals.png",
     "figures/map_spark/map_spark_*.png",
+    "figures/map_INDEX_white_states.png",
+    "figures/cluster_figs/cluster_bar_region_*.png",
     "figures/goc_globe_locator.png",
     "figures/use_for_canva/map_*.png + spark_*.png",
     "figures/use_for_canva/spark_*_arrow.png",
@@ -1733,9 +1956,12 @@ tibble(
     file.exists(goal_color_option_paths[3]),
     file.exists(goal_color_option_paths[4]),
     file.exists(goal_color_option_paths[5]),
+    file.exists(goal_color_option_paths[6]),
     file.exists(goal_color_option_3_alpha_path),
     file.exists(map_path),
     map_spark_written,
+    file.exists(map_index_white_path),
+    all(file.exists(here(cluster_bar_files$file))),
     file.exists(globe_path),
     canva_written,
     canva_written,
@@ -1755,9 +1981,12 @@ tibble(
     "Goal color option 3: brown, purple, teal green, by region",
     "Goal color option 4: brown, cobalt, emerald, by region",
     "Goal color option 5: rose, indigo, lilac, by region",
+    "Goal color option 6: orange, purple, teal, line opacity 0.8, by region",
     "Goal color option 3 with line opacity 0.7 (points opaque), by region",
     paste0(scenario_year, " maps-only Index + 3x3 goal status (RdYlBu)"),
     "Per-goal Canva-style map + faded sparkline composites",
+    "INDEX map only (full states) with white states, grey state outlines, dark blue region outlines",
+    "Per-region bar chart of cluster contributions to INDEX change (one PNG per region)",
     "Orthographic globe locator centered on the Gulf of California",
     "Per-goal map + square Gulf-average black sparkline PNGs for Canva",
     "Same sparklines with 2025 trend arrow beside the last point",
