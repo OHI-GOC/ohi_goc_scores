@@ -1,0 +1,1184 @@
+---
+title: "test testing - EMF"
+author: "Erica Ferrer"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r Packages}
+library(sf)
+library(ggplot2)
+library(patchwork)
+library(dplyr)
+library(corrplot)
+library(purrr)
+
+sf::sf_use_s2(FALSE)
+
+```
+
+```{r Paths}
+scores_path <- file.path("/home/ferrer/ohi_goc_scores/scores.csv")
+shp_path <- file.path("/home/shares/ohi/OHI_GOC/spatial/OHI_regions/goc_ohi_rgns.shp")
+out_dir<- file.path("/home/ferrer/ohi_goc_scores/figures")
+```
+
+```{r Read in scores data}
+# OHI SCORES
+scores0 <- read.csv(scores_path, stringsAsFactors = FALSE, na.strings = c("NA", ""))
+scores0$year <- as.integer(scores0$year)
+
+scores <- scores0 %>%
+  rename(rgn_id = region) %>%
+  mutate(rgn_id = sub("^r", "R", rgn_id))
+
+```
+
+```{r OHI mapping regions}
+# OHI REGIONS
+
+regions <- st_read(shp_path, quiet = TRUE)
+regions$rgn_id <- trimws(regions$rgn_id)
+regions$location <- trimws(regions$location)
+
+marine <- regions[regions$location == "marine", ]
+land <- regions[regions$location == "land", ]
+
+# Geographic order follows the marine polygon id.
+region_order <- st_drop_geometry(marine[order(marine$id), c("rgn_id", "id")])
+
+region_names <- data.frame(
+  rgn_id = unique(scores$rgn_id)
+)
+
+region_order <- merge(region_order, region_names, by = "rgn_id")
+region_order <- region_order[order(region_order$id), ]
+region_levels <- rev(region_order$rgn_id)
+```
+
+```{r Scope out the data}
+# Scope out the data:
+unique(scores$goal)
+unique(scores$dimension)
+
+score_status<- scores %>%
+  filter(dimension== "status")
+
+score_trends<- scores %>%
+  filter(dimension== "trend")
+```
+
+
+## Colors and filters:
+
+```{r Plotting things}
+# Shared fill scale. Breaks are packed through the middle and top of the
+# 0-100 range, where most scores sit, so small gaps still change color.
+SCORE_COLORS <- c("#7f0000", "#e31a1c", "#fd8d3c", "#fed976", "#78c679", "#238b45", "#00441b")
+SCORE_VALUES <- scales::rescale(c(0, 20, 40, 60, 75, 88, 100))
+
+SCORE_FILL <- function(legend_title) {
+  scale_fill_gradientn(
+    colours = SCORE_COLORS,
+    values = SCORE_VALUES,
+    limits = c(0, 100),
+    oob = scales::squish,
+    name = legend_title,
+    na.value = "grey90"
+  )
+}
+
+# Legend order follows the boundary file, north to south.
+REGION_COLORS <- c(
+  "Region_0" = "black",
+  "Region_1" = "#C03729",
+  "Region_2" = "#E68C7C",
+  "Region_3" = "#FC8F24",
+  "Region_4" = "#DCAA38",
+  "Region_5" = "#CBD2A0",
+  "Region_6" = "#98A25A",
+  "Region_7" = "#747428",
+  "Region_8" = "#627391",
+  "Region_9" = "#8D61A9"
+)
+
+GOAL_COLORS <- c(
+  FP = scales::alpha("#8E2F4A", 0.7),
+  AO = scales::alpha("#E04B3A", 0.7),
+  NP = scales::alpha("#E07A32", 0.7),
+  HS = scales::alpha("#E39B3A", 0.7),
+  TR = scales::alpha("#E6C84A", 0.7),
+  CW = scales::alpha("#3AA0A0", 0.7),
+  BD = scales::alpha("#3E5BA8", 0.7),
+  LE = scales::alpha("#C5D46A", 0.7),
+  SP = scales::alpha("#7FCB86", 0.7),
+  INDEX = "black"
+)
+
+GOAL_COLORS_focus <- c(
+  FP = scales::alpha("#8E2F4A", 1),
+  AO = scales::alpha("#E04B3A", 0.3),
+  NP = scales::alpha("#E07A32", 0.3),
+  HS = scales::alpha("#E39B3A", 0.3),
+  TR = scales::alpha("#E6C84A", 0.3),
+  CW = scales::alpha("#3AA0A0", 0.3),
+  BD = scales::alpha("#3E5BA8", 0.3),
+  LE = scales::alpha("#C5D46A", 0.3),
+  SP = scales::alpha("#7FCB86", 0.3),
+  INDEX = "black"
+)
+
+CLUSTER_COLORS<- c(
+  "environmental_health" = "#377EB8",
+  "natural_resources" = "#9CAF88",
+  "social_cultural_social_cultural" = "#E69F00",
+  "INDEX" = "black")
+
+MAIN_REGIONS<- c(
+  "Region_1",
+  "Region_2",
+  "Region_3",
+  "Region_4",
+  "Region_5",
+  "Region_6",
+  "Region_7",
+  "Region_8",
+  "Region_9"
+)
+
+MAIN_GOALS<- c("CW",
+               "HS",
+               "BD",
+               "LE",
+               "TR",
+               "FP",
+               "NP",
+               "AO",
+               "SP",
+               "INDEX")
+
+
+MAIN_GOALS_noNP<- c("CW",
+               "HS",
+               "BD",
+               "LE",
+               "TR",
+               "FP",
+               "AO",
+               "SP",
+               "INDEX")
+```
+
+
+
+## Quick Summary Stats:
+
+```{r Quick and easy summary stats}
+
+# Summary stats by GOAL:
+goal_x_region_summary <- scores %>%
+  filter(
+    dimension == "status",
+    year >= 2018,
+    year <= 2025
+  ) %>%
+  group_by(goal, dimension, rgn_id) %>%
+  summarise(
+    n_years = n_distinct(year[!is.na(score)]),
+    mean_score = mean(score, na.rm = TRUE),
+    median_score = median(score, na.rm = TRUE),
+    sd_score = sd(score, na.rm = TRUE),
+    min_score = min(score, na.rm = TRUE),
+    max_score = max(score, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    across(
+      where(is.numeric) & !matches("n_years"),
+      ~round(.x, 2)
+    )
+  ) %>%
+  arrange(goal, rgn_id)
+
+goal_x_region_summary
+
+dim(goal_x_region_summary)
+# 220 obs, 9 vars.
+
+```
+
+
+# Goal scores:
+
+```{r Plot scores_noNP over time}
+scores_noNP<- score_status %>%
+  filter(goal %in% MAIN_GOALS_noNP)
+
+ggplot(
+  scores_noNP,
+  aes(x = year, y = score,
+      color = goal, group = goal)
+) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 1.8) +
+  
+  facet_wrap(~rgn_id) +
+  
+  scale_color_manual(
+    values = GOAL_COLORS
+  ) +
+
+  labs(
+    title = "Score status over time by region",
+    x = "Year",
+    y = "Status",
+  ) +
+  scale_x_continuous(breaks = 2018:2025) +
+  theme_bw(base_size = 10) +
+  theme(
+    plot.title = element_text(face = "bold", size = 12),
+    strip.text = element_text(face = "bold"),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+
+```
+
+
+```{r Which goal changes the most over time?}
+
+goal_contributions_to_score <- score_status %>%
+  filter(goal %in% MAIN_GOALS) %>%
+  filter(year %in% c(2018, 2025)) %>%
+  select(rgn_id, goal, year, score) %>%
+  pivot_wider(
+    names_from = year,
+    values_from = score,
+    names_prefix = "year_"
+  ) %>%
+  mutate(
+    goal_change = year_2025 - year_2018,
+    index_contribution = goal_change / 9
+  )
+
+# Calculate the percentage contribution of each goal:
+goal_contributions_to_score <- goal_contributions_to_score %>%
+  group_by(rgn_id) %>%
+  mutate(
+    index_change = sum(index_contribution, na.rm = TRUE),
+    pct_contribution = index_contribution / index_change * 100
+  ) %>%
+  ungroup()
+
+ggplot(goal_contributions_to_score,
+       aes(x = reorder(goal, index_contribution),
+           y = index_contribution)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "Contribution of each goal to INDEX change",
+    subtitle = "2018–2025",
+    x = "Goal",
+    y = "Contribution to INDEX score"
+  ) +
+  theme_bw()
+
+```
+
+
+# Index scores:
+
+```{r INDEX status scores and trends}
+INDEX_status<- scores %>%
+  filter(goal == "INDEX") %>%
+  filter(dimension== "status")
+# 80 obs.
+
+INDEX_trends<- scores %>%
+  filter(goal == "INDEX") %>%
+  filter(dimension== "trend") %>%
+  filter(year == 2025)
+# 10 obs.
+
+```
+
+
+```{r Simplified score plot}
+
+INDEX_byRegion_plot <- INDEX_status %>%
+  ggplot(aes(x = year, 
+             y = score, 
+             color = rgn_id, 
+             group = rgn_id)) +
+  
+  geom_line(linewidth = 0.7) +
+  geom_point(size = 1.6) +
+  
+  scale_color_manual(values = REGION_COLORS, name = "Region") +
+  scale_x_continuous(breaks = 2018:2025) +
+  
+  facet_wrap(~rgn_id) +
+
+  labs(
+    title = "Index status over time",
+    subtitle = "Each line is one region, using the same order as the boundary file.",
+    x = "Year",
+    y = "Status"
+  ) +
+  theme_bw(base_size = 9) +
+  theme(
+    panel.grid.minor = element_blank(),
+    panel.border = element_rect(color = "black", fill = NA, linewidth = 0.4),
+    plot.title = element_text(size = 12, face = "bold"),
+    plot.subtitle = element_text(size = 9),
+    axis.text = element_text(size = 8),
+    legend.title = element_text(size = 8),
+    legend.text = element_text(size = 7)
+  )
+
+INDEX_byRegion_plot
+
+```
+
+```{r SAVE INDEX_byRegion_plot}
+status_png <- file.path(out_dir, "OHI_index_status.png")
+ggsave(status_png, INDEX_byRegion_plot, width = 9.5, height = 5.6, dpi = 200, bg = "white")
+```
+
+# Code to pull a specific goal into focus: 
+
+```{r Plot goals in Region_0 over time}
+colnames(score_status)
+table(score_status$rgn_id)
+
+# FIGURE 1
+Goal_Scores_overTime<- score_status %>%
+  filter(rgn_id == "Region_0",
+         goal %in% MAIN_GOALS) %>%
+  filter(goal!= c("INDEX")) %>%
+  
+ggplot(
+  aes(x = year, y = score,
+      color = goal, group = goal)
+) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 1.8) +
+  
+  scale_color_manual(
+    values = GOAL_COLORS
+  ) +
+
+  labs(
+    title = "Goal Scores Over Time",
+    x = "Year",
+    y = "Score (0-100)",
+  ) +
+  scale_x_continuous(breaks = 2018:2025) +
+  theme_bw(base_size = 14) +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    strip.text = element_text(face = "bold"),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+
+Goal_Scores_overTime
+
+
+# FIGURE 2
+Goal_Scores_overTime2<- score_status %>%
+  filter(rgn_id == "Region_0",
+         goal %in% MAIN_GOALS) %>%
+  filter(goal!= c("INDEX")) %>%
+  
+ggplot(
+  aes(x = year, y = score,
+      color = goal, group = goal)
+) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 1.8) +
+  
+  scale_color_manual(
+    values = GOAL_COLORS_focus
+  ) +
+
+  labs(
+    title = "Goal Scores Over Time",
+    x = "Year",
+    y = "Score (0-100)",
+  ) +
+  scale_x_continuous(breaks = 2018:2025) +
+  theme_bw(base_size = 14) +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    strip.text = element_text(face = "bold"),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+
+Goal_Scores_overTime2
+
+```
+
+```{r Save}
+goals_png <- file.path(out_dir, "goal_scores_over_time.png")
+ggsave(goals_png, Goal_Scores_overTime, width = 11, height = 9.5, dpi = 200, bg = "white")
+
+goals_png2 <- file.path(out_dir, "goal_scores_over_time2.png")
+ggsave(goals_png2, Goal_Scores_overTime2, width = 11, height = 9.5, dpi = 200, bg = "white")
+```
+
+# Cluster scores & trends:
+
+## First, assign clusters
+
+```{r Assign "clusters" on to all the goals}
+unique(scores$goal)
+
+index<- c("INDEX")
+
+# Ostrom's "resource system" cluster:
+enviro_cluster<- c(
+  "CW",
+  "HS", "PRO", "FIL", "SEQ",
+  "BD"
+)
+
+# Ostrom's "resource units" cluster:
+resource_cluster<- c(
+  "FP", "FIS", "MAR",
+  "AFO", "AO", "LCA",
+  "NP"
+)
+
+# Ostrom's "social_cultural" cluster:
+social_cultural_cluster<- c(
+  "LE", "LIV", "ECO",
+  "TR",
+  "SP", "LSP", "ICO", "CCE"
+)
+
+scores <- scores %>%
+  mutate(
+    cluster = case_when(
+      goal %in% index ~ "INDEX",
+      goal %in% enviro_cluster ~ "environmental_health",
+      goal %in% resource_cluster ~ "natural_resources",
+      goal %in% social_cultural_cluster ~ "social_cultural",
+      TRUE ~ NA_character_
+    )
+  )
+
+table(scores$rgn_id)
+table(scores$goal)
+table(scores$cluster)
+
+```
+
+```{r Take scores by clusters}
+cluster_scores <- scores %>%
+  filter(goal %in% MAIN_GOALS) %>%
+  filter(dimension == "status") %>%
+  group_by(rgn_id, year, cluster, dimension) %>%
+  summarise(
+    cluster_score = round(mean(score, na.rm = TRUE),2),
+    n_goals = sum(!is.na(score)),
+    .groups = "drop"
+  ) %>%
+  arrange(rgn_id, year, cluster)
+# 320 obs.
+
+# Using the trends calcuated by Mel's functions:
+cluster_trends0 <- scores %>%
+  filter(goal %in% MAIN_GOALS) %>%
+  filter(dimension == "trend",
+         year == 2025) %>%
+  group_by(rgn_id, year, cluster, dimension) %>%
+  summarise(
+    cluster_trend = round(mean(score, na.rm = TRUE),2),
+    n_goals = sum(!is.na(score)),
+    .groups = "drop"
+  ) %>%
+  arrange(rgn_id, year, cluster)
+# 40 obs.
+
+# Calculating five-year trends from scratch:
+options(scipen = 999)
+
+cluster_trends <- cluster_scores %>%
+  group_by(rgn_id, cluster) %>%
+  
+  group_modify(~ {
+    map_dfr(2018:2025, function(trend_year) {
+
+      window <- .x %>%
+        filter(
+          year >= trend_year - 5,
+          year <= trend_year
+        )
+
+      if (n_distinct(window$year) < 2) {
+        return(tibble(
+          year = trend_year,
+          trend = NA_real_
+        ))
+      }
+
+      fit <- lm(cluster_score ~ year, data = window)
+
+      tibble(
+        year = trend_year,
+        trend = round(unname(coef(fit)[["year"]]),2)
+      )
+    })
+  }) %>%
+  ungroup() %>%
+  arrange(rgn_id, year, cluster)
+
+
+```
+
+```{r Plot cluster scores}
+
+cluster_scores %>%
+  filter(!rgn_id == "Region_0") %>%
+ggplot(
+  aes(x = year, 
+      y = mean_score, 
+      color = cluster, 
+      group = cluster)
+) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 1.8) +
+  facet_wrap(~rgn_id) +
+  scale_color_manual(
+    values = c(
+      "environmental_health" = "#377EB8",
+      "natural_resources" = "#9CAF88",
+      "social_cultural" = "#E69F00"
+    )
+  ) +
+  labs(
+    title = "Average status per cluster over time",
+    x = "Year",
+    y = "Status",
+    color = "Cluster"
+  ) +
+  scale_x_continuous(breaks = 2018:2024) +
+  theme_bw(base_size = 10) +
+  theme(
+    plot.title = element_text(face = "bold", size = 12),
+    strip.text = element_text(face = "bold"),
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+
+```
+
+```{r Summary stats per cluster}
+colnames(cluster_scores)
+
+# Summary stats by CLUSTER:
+cluster_x_region_summary <- cluster_scores %>%
+  filter(year >= 2020, year <= 2025) %>%
+  group_by(rgn_id, cluster) %>%
+  summarise(
+    mean_score = mean(cluster_score, na.rm = TRUE),
+    sd_score   = sd(cluster_score, na.rm = TRUE),
+    max_score  = max(cluster_score, na.rm = TRUE),
+    min_score  = min(cluster_score, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(rgn_id, cluster)
+
+cluster_x_region_summary
+
+```
+
+## Plot mean and SD per cluster in each region
+
+```{r Summary plot}
+
+cluster_x_region_summary %>%
+  filter(rgn_id %in% MAIN_REGIONS) %>%
+ggplot(aes(x = cluster,
+           y = mean_score,
+           color = cluster)) +
+
+  geom_point(size = 2) +
+
+  geom_errorbar(
+    aes(ymin = mean_score - sd_score,
+        ymax = mean_score + sd_score),
+    width = 0.2
+  ) +
+
+  facet_wrap(~rgn_id) +
+
+  scale_color_manual(values = CLUSTER_COLORS) +
+
+  labs(
+    title = "Mean Scores by Cluster Across Regions",
+    subtitle = "Error bars represent ±1 standard deviation",
+    x = "Cluster",
+    y = "Mean Score",
+    color = "Cluster"
+  ) +
+
+  theme_bw() +
+
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ),
+    strip.text = element_text(face = "bold"),
+    plot.title = element_text(face = "bold"),
+    legend.position = "bottom"
+  )
+
+```
+
+```{r Which cluster drives the index to change?}
+unique(cluster_scores$cluster)
+
+cluster_change <- cluster_scores %>%
+  filter(
+    cluster %in% c("natural_resources", "social_cultural", "environmental_health"),
+    year %in% c(2018, 2025)
+  ) %>%
+  select(rgn_id, year, cluster, cluster_score) %>%
+  pivot_wider(
+    names_from = year,
+    values_from = cluster_score,
+    names_prefix = "year_"
+  ) %>%
+  mutate(
+    cluster_change = year_2025 - year_2018,
+    n_goals = case_when(
+      cluster == "natural_resources" ~ 3,
+      cluster == "social_cultural" ~ 3,
+      cluster == "environmental_health" ~ 3
+    ),
+    index_contribution = cluster_change * n_goals / 9,
+    cluster = factor(
+      cluster,
+      levels = c( "social_cultural", "natural_resources", "environmental_health"),
+      labels = c("social cultural", "natural resources", "environmental")
+    )
+  )
+
+cluster_colors <- c(
+  "environmental" = "#377EB8",
+  "natural resources" = "#9CAF88",
+  "social cultural" = "#E69F00"
+)
+
+cluster_change %>%
+  filter(rgn_id != "Region_0") %>%
+  ggplot(aes(
+    x = cluster,
+    y = index_contribution,
+    fill = cluster
+  )) +
+  geom_col() +
+  coord_flip() +
+  facet_wrap(~rgn_id) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  scale_fill_manual(values = cluster_colors) +
+  labs(
+    title = "Contribution of clusters to INDEX change",
+    subtitle = "2018–2025",
+    x = "Cluster",
+    y = "Contribution to INDEX change"
+  ) +
+  theme_bw() +
+  theme(legend.position = "none")
+
+```
+
+# How are clusters related to eachother?
+
+```{r Plot like Leslie et al. 2015 Figure 3}
+
+library(tidyverse)
+
+dimensions <- c(
+  "social_cultural",
+  "environmental_health",
+  "natural_resources"
+)
+
+pairs <- expand_grid(
+  x = dimensions,
+  y = dimensions
+) %>%
+  filter(x != y)
+
+plot_data <- cluster_scores_0 %>%
+  filter(!is.na(type)) %>%
+  select(rgn_id, year, type, mean_score) %>%
+  pivot_wider(
+    names_from = type,
+    values_from = mean_score
+  ) %>%
+  filter(!rgn_id == "Region_0")
+
+# Create the scatter plot matrix:
+
+scatter_data <- pairs %>%
+  pmap_dfr(function(x, y) {
+
+    plot_data %>%
+      transmute(
+        rgn_id,
+        year,
+        x_value = .data[[x]],
+        y_value = .data[[y]],
+        x_dimension = x,
+        y_dimension = y
+      )
+  })
+
+ggplot(scatter_data,
+       aes(x = x_value, y = y_value)) +
+
+  geom_point(
+    aes(color = factor(year)),
+    alpha = 0.7,
+    size = 2
+  ) +
+
+  geom_smooth(
+    method = "lm",
+    se = TRUE,
+    color = "black",
+    linewidth = 0.6
+  ) +
+
+  facet_grid(y_dimension ~ x_dimension) +
+
+  labs(
+    x = NULL,
+    y = NULL,
+    color = "Year",
+    title = "Relationships between regional status dimensions"
+  ) +
+
+  theme_bw() +
+
+  theme(
+    strip.text = element_text(face = "bold"),
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom"
+  )
+
+
+# Option 2:
+ggplot(
+  scatter_data %>% filter(year == 2018),
+  aes(x = x_value, y = y_value)
+) +
+  geom_point(size = 2, alpha = 0.7) +
+  geom_smooth(
+    method = "lm",
+    se = TRUE,
+    color = "black"
+  ) +
+  facet_grid(y_dimension ~ x_dimension) +
+  labs(
+    title = "Relationships between status dimensions, 2018",
+    x = NULL,
+    y = NULL
+  ) +
+  theme_bw()
+
+```
+
+```{r Test for significance}
+library(tidyverse)
+
+library(tidyverse)
+
+dimensions <- c(
+  "social_cultural",
+  "environmental_health",
+  "natural_resources"
+)
+
+cor_results <- combn(dimensions, 2, simplify = FALSE) %>%
+  map_dfr(function(p) {
+
+    data <- plot_data %>%
+      select(all_of(p)) %>%
+      drop_na()
+
+    test <- cor.test(
+      data[[p[1]]],
+      data[[p[2]]],
+      method = "pearson"
+    )
+
+    tibble(
+      dimension_1 = p[1],
+      dimension_2 = p[2],
+      correlation = unname(test$estimate),
+      p_value = test$p.value,
+      n = nrow(data)
+    )
+  }) %>%
+  mutate(
+    p_adjusted = p.adjust(p_value, method = "BH")
+  )
+
+print(cor_results)
+
+library(rmcorr)
+
+# Visualize:
+
+library(tidyverse)
+library(ggplot2)
+
+dimensions <- c(
+  "social_cultural",
+  "environmental_health",
+  "natural_resources"
+)
+
+# Create all combinations
+pairs <- expand_grid(
+  x = dimensions,
+  y = dimensions
+) %>%
+  mutate(
+    x_num = match(x, dimensions),
+    y_num = match(y, dimensions)
+  )
+
+# Function to create each panel
+make_panel <- function(x, y) {
+
+  if (x == y) {
+    return(
+      ggplot() +
+        annotate("text", x = 0, y = 0, label = x,
+                 fontface = "bold", size = 4) +
+        theme_void()
+    )
+  }
+
+  if (match(x, dimensions) > match(y, dimensions)) {
+
+    ggplot(plot_data, aes(
+      x = .data[[x]],
+      y = .data[[y]],
+      color = year
+    )) +
+      geom_point(alpha = 0.5) +
+      geom_smooth(method = "lm", se = TRUE,
+                  color = "black") +
+      theme_bw()
+
+  } else {
+
+    test <- cor.test(
+      plot_data[[x]],
+      plot_data[[y]],
+      use = "complete.obs"
+    )
+
+    ggplot() +
+      annotate(
+        "text",
+        x = 0, y = 0,
+        label = paste0(
+          "r = ", round(test$estimate, 2),
+          "\np = ", signif(test$p.value, 3)
+        ),
+        size = 4
+      ) +
+      theme_void()
+  }
+}
+
+# Assemble matrix
+panels <- map2(
+  pairs$x,
+  pairs$y,
+  make_panel
+)
+
+wrap_plots(
+  panels,
+  ncol = length(dimensions)
+)
+
+```
+
+```{r Linear model}
+library(fixest)
+library(dplyr)
+
+plot_data <- cluster_scores_0 %>%
+  filter(!is.na(type)) %>%
+  select(rgn_id, year, type, mean_score) %>%
+  pivot_wider(
+    names_from = type,
+    values_from = mean_score
+  ) %>%
+  filter(!rgn_id == "Region_0")
+
+
+# Model A: Does resource-system status predict resource-unit status?
+mA <- feols(
+  natural_resources ~ environmental_health |
+    rgn_id + year,
+  data = plot_data,
+  cluster = ~rgn_id
+)
+
+# Model B: Do resource-system and resource-unit status predict social_cultural?
+mB <- feols(
+  social_cultural ~ environmental_health + natural_resources |
+    rgn_id + year,
+  data = plot_data,
+  cluster = ~rgn_id
+)
+
+# Model C: Do resource units act as an intermediary through which resource-system status influences social-ecological social_cultural?
+mC <- feols(
+  social_cultural ~ environmental_health |
+    rgn_id + year,
+  data = plot_data,
+  cluster = ~rgn_id
+)
+
+# Compare results
+etable(mA, mB, mC)
+
+
+# Trying something else:
+
+library(clubSandwich)
+
+# Estimate equivalent model with explicit fixed effects
+mB_lm <- lm(
+  social_cultural ~ environmental_health + natural_resources +
+    factor(rgn_id) + factor(year),
+  data = plot_data
+)
+
+summary(mB_lm)
+
+# Calculate CR2 variance-covariance matrix
+V_CR2 <- vcovCR(
+  mB_lm,
+  cluster = plot_data$rgn_id,
+  type = "CR2"
+)
+
+# Conduct coefficient tests with Satterthwaite degrees of freedom
+results_CR2 <- coef_test(
+  mB_lm,
+  vcov = V_CR2,
+  test = "Satterthwaite"
+)
+
+# Conventional OLS results
+summary(mB_lm)$coefficients
+
+# CR2 results
+results_CR2
+
+# Check out within region variation:
+variation_summary <- plot_data %>%
+  group_by(rgn_id) %>%
+  summarise(
+    environmental_health_sd = sd(environmental_health, na.rm = TRUE),
+    natural_resources_sd = sd(natural_resources, na.rm = TRUE),
+    social_cultural_sd = sd(social_cultural, na.rm = TRUE)
+  )
+
+variation_summary
+
+plot_data %>%
+  summarise(
+    environmental_health_sd = sd(environmental_health, na.rm = TRUE),
+    natural_resources_sd = sd(natural_resources, na.rm = TRUE),
+    social_cultural_sd = sd(social_cultural, na.rm = TRUE)
+  )
+```
+
+```{r Across regions}
+library(dplyr)
+library(fixest)
+
+plot_data_wb <- plot_data %>%
+  group_by(rgn_id) %>%
+  mutate(
+    environmental_health_mean = mean(environmental_health, na.rm = TRUE),
+    environmental_health_within =
+      environmental_health - environmental_health_mean,
+
+    natural_resources_mean = mean(natural_resources, na.rm = TRUE),
+    natural_resources_within =
+      natural_resources - natural_resources_mean
+  ) %>%
+  ungroup()
+
+# Model A: Resource system and resource units
+mA_wb <- feols(
+  natural_resources ~ environmental_health_within +
+    environmental_health_mean + factor(year),
+  data = plot_data_wb,
+  cluster = ~rgn_id
+)
+
+# Model B: Social-ecological social_cultural
+mB_wb <- feols(
+  social_cultural ~ environmental_health_within +
+    environmental_health_mean +
+    natural_resources_within +
+    natural_resources_mean +
+    factor(year),
+  data = plot_data_wb,
+  cluster = ~rgn_id
+)
+
+# Compare results
+etable(mA_wb, mB_wb)
+```
+
+```{r Testing lags}
+library(dplyr)
+library(fixest)
+
+plot_data_lag <- plot_data %>%
+  arrange(rgn_id, year) %>%
+  group_by(rgn_id) %>%
+  mutate(
+    year_lag1 = lag(year),
+    environmental_health_lag1 = lag(environmental_health),
+    natural_resources_lag1 = lag(natural_resources)
+  ) %>%
+  ungroup() %>%
+  mutate(
+    environmental_health_lag1 =
+      if_else(year - year_lag1 == 1,
+              environmental_health_lag1, NA_real_),
+
+    natural_resources_lag1 =
+      if_else(year - year_lag1 == 1,
+              natural_resources_lag1, NA_real_)
+  )
+
+# Lagged models:
+
+mA_lag <- feols(
+  natural_resources ~ environmental_health_lag1 |
+    rgn_id + year,
+  data = plot_data_lag,
+  cluster = ~rgn_id
+)
+
+mB_lag <- feols(
+  social_cultural ~ natural_resources_lag1 +
+    environmental_health_lag1 |
+    rgn_id + year,
+  data = plot_data_lag,
+  cluster = ~rgn_id
+)
+
+summary(mA_lag)
+
+etable(
+  mA, mA_lag,
+  mB, mB_lag
+)
+
+# Adjust for small sample:
+
+mB_lag_lm <- lm(
+  social_cultural ~ environmental_health_lag1 +
+    natural_resources_lag1 +
+    factor(rgn_id) +
+    factor(year),
+  data = plot_data_lag
+)
+
+V_lag_CR2 <- vcovCR(
+  mB_lag_lm,
+  cluster = plot_data_lag$rgn_id,
+  type = "CR2"
+)
+
+results_lag_CR2 <- coef_test(
+  mB_lag_lm,
+  vcov = V_lag_CR2,
+  test = "Satterthwaite"
+)
+
+results_lag_CR2
+```
+
+
+```{r OTHER}
+# Model 0: no region fixed effects
+m0 <- feols(
+  social_cultural ~ environmental_health + natural_resources | year,
+  data = plot_data
+)
+
+# Model 1: Conventional standard errors
+m1 <- feols(
+  social_cultural ~ environmental_health + natural_resources |
+    rgn_id + year,
+  data = plot_data
+)
+
+# Model 2: Region-clustered standard errors
+m2 <- feols(
+  social_cultural ~ environmental_health + natural_resources |
+    rgn_id + year,
+  data = plot_data,
+  cluster = ~rgn_id
+)
+
+
+# # Model 3: Region-clustered standard errors only natural_resources on social_cultural
+# m3 <- feols(
+#   social_cultural ~ natural_resources |
+#     rgn_id + year,
+#   data = plot_data,
+#   cluster = ~rgn_id
+# )
+
+# Compare results
+etable(m0, m1, m2)
+
+# Effect of environmental_health on units:
+
+model4 <- feols(
+  natural_resources ~ environmental_health |
+    rgn_id + year,
+  data = plot_data,
+  cluster = ~rgn_id
+)
+
+summary(model4)
+
+# Effect of social_cultural on environmental_health:
+
+model5 <- feols(
+  environmental_health ~ social_cultural |
+    rgn_id + year,
+  data = plot_data,
+  cluster = ~rgn_id
+)
+
+summary(model5)
+
+
+```

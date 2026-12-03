@@ -88,7 +88,7 @@ SCORE_FILL <- function(legend_title) {
 
 # Legend order follows the boundary file, north to south.
 REGION_COLORS <- c(
-  "Region_0" = "black"
+  "Region_0" = "black",
   "Region_1" = "#C03729",
   "Region_2" = "#E68C7C",
   "Region_3" = "#FC8F24",
