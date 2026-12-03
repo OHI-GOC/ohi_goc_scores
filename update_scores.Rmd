@@ -301,6 +301,22 @@ scores_index(
 
 ```
 
+## Trend significance
+
+`write_trend_significance()` reads the scores already saved in `scores.csv` and writes `trend_significance.csv` beside it. `scores.csv` is not changed. Run this after the goal scores and `scores_index()`.
+
+Each row is one trend. The columns are `goal`, `year`, `region`, `dimension`, `score`, `p_val`, and `trend_range`. `dimension` is always `trend`. `score` is the trend score already saved in `scores.csv`.
+
+`p_val` is the two-sided p-value of the slope from the same line used for the trend, `score ~ year`, inside the same window. `trend_range` is the first and last year that entered that line, written as `2018-2021`. Both are blank when the trend score is blank. The line is fit to the status scores saved in `scores.csv`, which are already rounded to 2 decimal places.
+
+`BD`, `PRO`, `FIL`, `SEQ`, and `HS` for `region_1` through `region_9` do not come from that line. Those rows keep their trend score, and `p_val` and `trend_range` are blank. `region_0` for those goals is calculated from the `region_0` status scores, so those rows do get a p-value.
+
+```{r trend-significance}
+
+write_trend_significance()
+
+```
+
 ## Score check
 
 `score_check()` compares the current `scores.csv` with the scores saved in a git commit. `commit = "previous"` uses the last commit. A commit id can be used instead. The interactive plot and the full comparison table are saved in the `score_check` folder. A score that exists in only one of the two files is included. A new score is plotted at its current value, and a removed score is plotted at the negative of the previous value. The table below counts the scores that changed, were added, or were removed.
@@ -308,7 +324,7 @@ scores_index(
 ```{r score-check}
 
 score_check(
-  file_save_name = "NP_update",
+  file_save_name = "trend_significance_update",
   commit = "previous"
 )
 
