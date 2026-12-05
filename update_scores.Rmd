@@ -305,9 +305,9 @@ scores_index(
 
 `write_trend_significance()` reads the scores already saved in `scores.csv` and writes `trend_significance.csv` beside it. `scores.csv` is not changed. Run this after the goal scores and `scores_index()`.
 
-Each row is one trend. The columns are `goal`, `year`, `region`, `dimension`, `score`, `p_val`, and `trend_range`. `dimension` is always `trend`. `score` is the trend score already saved in `scores.csv`.
+Each row is one trend. The columns are `goal`, `year`, `region`, `dimension`, `score`, `p_val`, `trend_range`, and `significant`. `dimension` is always `trend`. `score` is the trend score already saved in `scores.csv`.
 
-`p_val` is the two-sided p-value of the slope from the same line used for the trend, `score ~ year`, inside the same window. `trend_range` is the first and last year that entered that line, written as `2018-2021`. Both are blank when the trend score is blank. The line is fit to the status scores saved in `scores.csv`, which are already rounded to 2 decimal places.
+`p_val` is the two-sided p-value of the slope from the same line used for the trend, `score ~ year`, inside the same window. `trend_range` is the first and last year that entered that line, written as `2018-2021`. Both are blank when the trend score is blank. `significant` is `y` when `p_val` is 0.05 or smaller, `n` when a p-value is above 0.05, and blank when `p_val` is blank. The line is fit to the status scores saved in `scores.csv`, which are already rounded to 2 decimal places.
 
 `BD`, `PRO`, `FIL`, `SEQ`, and `HS` for `region_1` through `region_9` do not come from that line. Those rows keep their trend score, and `p_val` and `trend_range` are blank. `region_0` for those goals is calculated from the `region_0` status scores, so those rows do get a p-value.
 
@@ -316,6 +316,32 @@ Each row is one trend. The columns are `goal`, `year`, `region`, `dimension`, `s
 write_trend_significance()
 
 ```
+
+## Cluster scores and trend significance
+
+`cluster_calculations()` reads the goal status scores already saved in `scores.csv` and writes two files in `cluster_outputs/`. `scores.csv` is not changed. Run this after `write_trend_significance()`.
+
+Each cluster is the equal mean of three goals. All three scores must be present. If any is missing, the cluster status is blank.
+
+| Code | Name | Goals |
+| --- | --- | --- |
+| `SOC` | Social & Cultural Benefits | `LE`, `TR`, `SP` |
+| `NAT` | Natural Resource Abundance and Sustainability | `FP`, `NP`, `AO` |
+| `ENV` | Environmental Health and Function | `CW`, `HS`, `BD` |
+
+`region_1` through `region_9` use that region's three goal status scores. `region_0` uses the three goals' existing `region_0` status scores. Trend and significance use the same rules as the goal trends: the yearly percent change over a five-year window, with `p_val`, `trend_range`, and `significant` (`y` when `p_val` is 0.05 or smaller).
+
+`cluster_scores.csv` has columns `cluster`, `year`, `region`, `dimension`, and `score`. `cluster_trend_significance.csv` has those columns plus `p_val`, `trend_range`, and `significant`.
+
+```{r cluster-calculations}
+
+cluster_calculations(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+
+```
+
 
 ## Score check
 
