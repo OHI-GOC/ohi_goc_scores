@@ -43,6 +43,10 @@ pressures_url <- "https://docs.google.com/spreadsheets/d/1KyYqpJXANTzoOoDVKdOqt5
 # vulnerability of each goal component to each pressure
 vulnerability_url <- "https://docs.google.com/spreadsheets/d/1KyYqpJXANTzoOoDVKdOqt5dRyIwZYuxJmmeOsWUO1Y8/edit?gid=515793578#gid=515793578"
 
+# resilience layers (social, ecological, and government investment)
+resilience_url <- "https://docs.google.com/spreadsheets/d/1KyYqpJXANTzoOoDVKdOqt5dRyIwZYuxJmmeOsWUO1Y8/edit?gid=1959668642#gid=1959668642"
+
+
 ```
 
 # STEP 2: Get data and check
@@ -413,6 +417,48 @@ hs_weights()
 build_pressures()
 
 ```
+
+## Calc. resilience
+
+Resilience scores are their own separate score. They represent the social, ecological, and public investment going into programs and actions that may reduce pressures on the Gulf across the OHI goals. Unlike the OHI Global Framework, these are not integrated with pressures to yield a "likely future status" score, and they are not folded into the current status score. They are shown separately to encourage continued and increased actions that would mitigate pressures.
+
+There are many possible resilience measures. The ones scored here are those that could be tracked over time and across regions. Small and large actions are impactful, and not all of them can be integrated into a score. This section highlights important actions that are currently happening in the OHI Gulf of California Plataforma. One gap is marine literacy across Gulf regions over time, as mentioned in Objetivo 4 and Anexo 2 in the [PNMSMCM](https://dof.gob.mx/2025/SEMAR/PNMSMCM.pdf).
+
+Three types of resilience are used. Each type includes measured layers from `resilience_files.csv`, all scaled 0 to 1. Within each type the layers are averaged. The overall resilience status is the arithmetic mean of the three type scores. Trend is calculated from that overall status series. `associated_pressure` is ignored for now.
+
+| Category | Measured layers |
+| --- | --- |
+| `social` | governance and justice; social stability |
+| `ecological` | biodiversity/ecosystem programs; environmental education; environmental monitoring |
+| `govt_actions_investment` | program budgets / marine investment |
+| `INDEX` | mean of the three category status scores |
+
+`dimension` is `status` or `trend`, the same way as in `scores.csv`. Trend is calculated separately for each category, including `INDEX`.
+
+`sync_resilience()` reads the resilience catalog, copies each layer from the local `_resilience` folder (or GitHub if needed), and saves standardized files in `resilience_layers/`. Year-only layers, such as marine investment, are copied to every region. `describe_resilience()` adds `years` and `score_range` to `resilience_files.csv` and lists scores outside 0 to 1. `build_resilience()` writes `resilience_scores.csv` with columns `category`, `year`, `region`, `dimension`, and `score`. `region_0` is the mean of `region_1` through `region_9`.
+
+```{r sync-resilience}
+
+sync_resilience(resilience_url = resilience_url)
+
+```
+
+```{r describe-resilience}
+
+describe_resilience()
+
+```
+
+```{r build-resilience}
+
+build_resilience(
+  start_scenario_year = start_scenario_year,
+  scenario_year = scenario_year
+)
+
+```
+
+
 
 ## Save a copy of updated scores
 

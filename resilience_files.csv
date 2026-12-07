@@ -1,0 +1,19 @@
+associated pressure,status,name,short_name,category,filename,filepath,...8,layer_id,years,score_range
+"corruption, citizen_democracy",DONE,Average of: (Constraints on government powers) + (Open government) + (Fundamental rights) + (Regulatory enforcement) + (Civil justice) + (Criminal justice),governance and justice,social,governance_iedmx_resilience.csv,ohi_goc_prep/_resilience/governance/output,NA,governance_and_justice,"2018, 2019, 2020, 2021, 2022, 2023, 2024",0.37 to 0.47
+"lack_basic_needs, poverty",DONE,Average of: (Basic Human Needs) + (Foundations of wellbeing),social stability,social,social_stability_ips_resilience.csv,ohi_goc_prep/_resilience/social_stability/output,https://mexicocomovamos.mx/indice-de-progreso-social/,social_stability,"2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024",0.69 to 0.78
+Environmental & Natural Resource goals,DONE,Number of biodiversity/ecological programs relative to land area,biodiversity_ecosystem_programs,ecological,biodiversity_resilience_rgn.csv,ohi_goc_prep/_resilience/ecological_resilience_gmae/output,Social pressure data sources,biodiversity_ecosystem_programs,"2019, 2020, 2021, 2022, 2023, 2024",0 to 1
+Environmental & Natural Resource goals,DONE,"Number of environmental education programs reach each GoC region, relative to its population",environmental_education,ecological,environmental_education_rgn.csv,ohi_goc_prep/_resilience/ecological_resilience_gmae/output,NA,environmental_education,"2019, 2020, 2021, 2022, 2023, 2024",0 to 1
+Environmental & Natural Resource goals,DONE,Presence of monitoring programs for that region and year.,environmental_monitoring,ecological,environmental_monitoring_resilience_rgn.csv,ohi_goc_prep/_resilience/ecological_resilience_gmae/output,NA,environmental_monitoring,"2019, 2020, 2021, 2022, 2023, 2024",0 to 0.78
+all goals...,DONE,Goal-specific annual budgets,program_budgets,govt_actions_investment,marine_investment_resilience.csv,ohi_goc_prep/_resilience/marine_investment/output,"CONEVAL mexican_govt_agencies_programs 
+
+Look at the programs listed on the CONEVAL Inventario/Listado (unique institución + modalidad + clave)
+
+present = 1 if that program is in the catalog, else 0
+
+Summarize the number of listed programs per year (we do not have it at the rgn level)
+
+Rescale 0 to 1 by presence_score = mean(present), so that a 1 means that every listed program is in that year’s inventory.
+
+THEN, Consider the annual budgets listed on the CONEVAL Inventario/Listado for each program, and how relevant each program is to each goal (based on my opinion)
+
+So it is the mdp * weight, then divide by that goal’s maximum year from 2015-2025 to  rescale from 0 to 1",program_budgets,"2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025",0.16 to 1
