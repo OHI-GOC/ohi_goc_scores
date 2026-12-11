@@ -15,8 +15,9 @@
 # same region. The habitats in one region then sum to 1.
 # A region whose products are all 0 keeps weight 0 for every habitat.
 #
-# Carbon storage in the pressure matrix is CST. The service file calls it SEQ.
-# Coastal protection in the pressure matrix is CPR. The service file calls it PRO.
+# Carbon storage is SEQ in the pressure matrix and in the service file.
+# Coastal protection is PRO in the pressure matrix and in the service file.
+# The weight files keep the names cst_weight and cpr_weight.
 #
 # Saved files:
 #   layers/cst_weight.csv
