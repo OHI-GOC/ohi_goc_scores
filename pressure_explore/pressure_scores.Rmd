@@ -1,0 +1,72 @@
+---
+title: "Pressure scores by goal"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    self_contained: false
+---
+
+The first section is the pressure score itself. The map is the 2025 score. Darker red is a higher pressure, and the scale on every map runs from 0 to 1. The plot beside it is that same score from 2018 to 2025, with one line for each region.
+
+The second section is the recent trend. For each region, a straight line is fitted to the pressure score in 2021–2025. The number on the map is the slope, in pressure points per year. Red is a rising pressure and blue is a falling pressure. The color scale is the same on every trend map.
+
+Local coastal access (`LCA`) and coastal community engagement (`CCE`) have no pressure score, so those maps are grey and those lines are absent.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+
+goal_labels <- c(
+  AO = "Artisanal opportunity",
+  AFO = "Artisanal fishing opportunity",
+  LCA = "Local coastal access",
+  FP = "Food provision",
+  FIS = "Fisheries",
+  MAR = "Mariculture",
+  BD = "Biodiversity",
+  CW = "Clean water",
+  HS = "Habitat services",
+  PRO = "Coastal protection",
+  FIL = "Pollution filtration",
+  SEQ = "Carbon sequestration",
+  LE = "Livelihoods and economies",
+  LIV = "Livelihoods",
+  ECO = "Economies",
+  NP = "Natural products",
+  SP = "Sense of place",
+  ICO = "Iconic species",
+  LSP = "Lasting special places",
+  CCE = "Coastal community engagement",
+  TR = "Tourism and recreation"
+)
+```
+
+```{r pages, results='asis'}
+cat("\n\n# Pressure scores\n\n")
+
+for (goal_id in names(goal_labels)) {
+  cat("\n\n## ", goal_labels[[goal_id]], " (", goal_id, ")\n\n", sep = "")
+  cat(
+    "<img src=\"maps/pressure_map_", goal_id, ".png\" width=\"46%\">",
+    "<img src=\"trends/pressure_trend_", goal_id, ".png\" width=\"52%\">\n\n",
+    sep = ""
+  )
+}
+
+cat("\n\n# Pressure trends\n\n")
+cat(
+  "Each map is the slope of a line fitted to that region for 2021–2025. ",
+  "A positive slope is an increase in pressure.\n\n"
+)
+
+for (goal_id in names(goal_labels)) {
+  cat(
+    "\n\n## ", goal_labels[[goal_id]], " (", goal_id, ") trend\n\n",
+    sep = ""
+  )
+  cat(
+    "<img src=\"trend_maps/pressure_lm_", goal_id, ".png\" width=\"62%\">\n\n",
+    sep = ""
+  )
+}
+```
