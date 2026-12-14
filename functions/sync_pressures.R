@@ -17,8 +17,11 @@
 #   The source columns are kept. The file is not reshaped into a pressure score.
 #
 # The function returns the rows that were not saved.
-# Running it again drops those pressure ids from layers.csv before appending,
-# so the pressure rows are not stacked twice.
+# Running it again drops the pressure ids it manages from layers.csv before
+# appending, so the pressure rows are not stacked twice. A pressure row whose
+# id is no longer in the catalog is removed. A catalog weight row is removed
+# on the same rule. Calculated weights and weight rows from the status list
+# stay.
 
 sync_pressures <- function(
   pressures_url = NULL,
@@ -128,11 +131,36 @@ sync_pressures <- function(
     saved <- bind_rows(saved, ready[i, ])
   }
 
-  # Drop pressure ids already in the registry, then append the files just saved.
-  # Status rows are left as they are.
+  # Drop ids this catalog still lists, then append the files just saved.
+  # Also drop pressure rows, and catalog weight rows, whose ids were renamed
+  # or removed. Calculated weights have status "calculated". Weight rows from
+  # the status list have a units value, or a status that starts with "complete".
+  catalog_ids <- named$layer_id
+  pressure_ids <- named$layer_id[!named$is_weight %in% TRUE]
+  layer_type <- str_to_lower(str_trim(as.character(layers$layer_type)))
+  row_status <- str_to_lower(str_trim(as.character(layers$status)))
+  row_status[is.na(row_status)] <- ""
+  obsolete <- (layer_type == "pressure" & !layers$layer_id %in% pressure_ids) |
+    (
+      layer_type == "weights" &
+        !layers$layer_id %in% catalog_ids &
+        blank_cell(layers$units) &
+        row_status != "calculated" &
+        !str_starts(row_status, "complete")
+    )
+  obsolete[is.na(obsolete)] <- FALSE
+  removed_ids <- layers$layer_id[obsolete]
+  if (length(removed_ids) > 0) {
+    message(
+      "Removed ", length(removed_ids),
+      " obsolete row(s) from layers.csv: ",
+      paste(removed_ids, collapse = ", ")
+    )
+  }
+
   drop_ids <- named$layer_id
   layers <- layers %>%
-    filter(!layer_id %in% drop_ids)
+    filter(!obsolete, !layer_id %in% drop_ids)
 
   if (nrow(saved) > 0) {
     layers <- bind_rows(layers, pressure_registry_rows(saved))

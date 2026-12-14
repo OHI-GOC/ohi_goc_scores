@@ -362,7 +362,7 @@ score_check(
 
 ## Add in pressures
 
-`sync_pressures()` reads the pressure catalog. A row with no filename or filepath is skipped. Each remaining file is downloaded from the `ohi_goc_prep` GitHub repository and saved in `layers/` as `{short_name}.csv`. For a pressure file, the value column is renamed to `score`. It may be named `pressure`, `status`, or anything else. A weight file keeps its own columns. Region ids are rewritten as `region_1` through `region_9`. One row per saved file is appended to `layers.csv`. Status rows already in that file are left in place. The table below is every file that was not saved.
+`sync_pressures()` reads the pressure catalog. A row with no filename or filepath is skipped. Each remaining file is downloaded from the `ohi_goc_prep` GitHub repository and saved in `layers/` as `{short_name}.csv`. For a pressure file, the value column is renamed to `score`. It may be named `pressure`, `status`, or anything else. A weight file keeps its own columns. Region ids are rewritten as `region_1` through `region_9`. One row per saved file is appended to `layers.csv`. Status rows already in that file are left in place. A pressure row whose id is no longer in the catalog is removed, and a catalog weight row is removed on the same rule. Calculated weights stay. The table below is every file that was not saved.
 
 `describe_pressures()` reads those saved files. A score below 0 or above 1 is listed. `years` and `score_range` are written onto the pressure rows only.
 
