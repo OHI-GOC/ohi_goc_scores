@@ -27,14 +27,14 @@ LCA,region_7,Southern Sonora Coast,0,NA,region_7
 LCA,region_8,Sinaloa Coast,0,NA,region_8
 LCA,region_9,Southeastern Gulf,0,NA,region_9
 FP,region_1,Western Upper Gulf,5,0.0041598000000005134,region_1
-FP,region_2,Western Midriff Islands,5,8.330000000065843e-5,region_2
+FP,region_2,Western Midriff Islands,5,8.670000000064835e-5,region_2
 FP,region_3,Western Central Gulf,5,0.007656200000000811,region_3
-FP,region_4,Western Southern Gulf,5,0.005106600000000559,region_4
+FP,region_4,Western Southern Gulf,5,0.0051630000000005664,region_4
 FP,region_5,Eastern Upper Gulf,5,-0.0016009000000004518,region_5
-FP,region_6,Eastern Midriff Islands,5,-0.007519100000000726,region_6
-FP,region_7,Southern Sonora Coast,5,0.003069900000000322,region_7
-FP,region_8,Sinaloa Coast,5,0.0029545000000007738,region_8
-FP,region_9,Southeastern Gulf,5,0.005013000000000514,region_9
+FP,region_6,Eastern Midriff Islands,5,-0.005742900000000465,region_6
+FP,region_7,Southern Sonora Coast,5,0.0030029000000002647,region_7
+FP,region_8,Sinaloa Coast,5,0.0029255000000008185,region_8
+FP,region_9,Southeastern Gulf,5,0.004820800000000465,region_9
 FIS,region_1,Western Upper Gulf,5,0.0041598000000005134,region_1
 FIS,region_2,Western Midriff Islands,5,1.4570000000068415e-4,region_2
 FIS,region_3,Western Central Gulf,5,0.009026000000000926,region_3
@@ -45,23 +45,23 @@ FIS,region_7,Southern Sonora Coast,5,0.003064900000000273,region_7
 FIS,region_8,Sinaloa Coast,5,0.0015549000000007968,region_8
 FIS,region_9,Southeastern Gulf,5,0.00276880000000016,region_9
 MAR,region_1,Western Upper Gulf,5,-0.0011289999999998233,region_1
-MAR,region_2,Western Midriff Islands,5,-0.006207000000000511,region_2
+MAR,region_2,Western Midriff Islands,5,-0.00599330000000045,region_2
 MAR,region_3,Western Central Gulf,5,0.002371000000000311,region_3
-MAR,region_4,Western Southern Gulf,5,0.006093000000000646,region_4
-MAR,region_5,Eastern Upper Gulf,5,-1.763000000001913e-4,region_5
-MAR,region_6,Eastern Midriff Islands,5,-0.00965540000000104,region_6
-MAR,region_7,Southern Sonora Coast,5,0.0025339000000003786,region_7
-MAR,region_8,Sinaloa Coast,5,0.006360300000000782,region_8
-MAR,region_9,Southeastern Gulf,5,0.006100600000000415,region_9
-BD,region_1,Western Upper Gulf,5,0.007670300000001886,region_1
-BD,region_2,Western Midriff Islands,5,-0.00254799999999976,region_2
-BD,region_3,Western Central Gulf,5,-0.0017861000000008935,region_3
-BD,region_4,Western Southern Gulf,5,0.020831900000002394,region_4
-BD,region_5,Eastern Upper Gulf,5,-0.0034516999999976384,region_5
-BD,region_6,Eastern Midriff Islands,5,9.890000000005274e-4,region_6
-BD,region_7,Southern Sonora Coast,5,0.008540800000002556,region_7
-BD,region_8,Sinaloa Coast,5,-0.0017139999999998547,region_8
-BD,region_9,Southeastern Gulf,5,0.015035200000002434,region_9
+MAR,region_4,Western Southern Gulf,5,0.005973200000000615,region_4
+MAR,region_5,Eastern Upper Gulf,5,-9.210000000016374e-5,region_5
+MAR,region_6,Eastern Midriff Islands,5,-0.007849200000000825,region_6
+MAR,region_7,Southern Sonora Coast,5,0.0018683000000002414,region_7
+MAR,region_8,Sinaloa Coast,5,0.006244400000000738,region_8
+MAR,region_9,Southeastern Gulf,5,0.005750000000000345,region_9
+BD,region_1,Western Upper Gulf,5,0.00783560000000191,region_1
+BD,region_2,Western Midriff Islands,5,-0.0024511999999997734,region_2
+BD,region_3,Western Central Gulf,5,-0.0018137000000008924,region_3
+BD,region_4,Western Southern Gulf,5,0.0207573000000024,region_4
+BD,region_5,Eastern Upper Gulf,5,-0.00334489999999762,region_5
+BD,region_6,Eastern Midriff Islands,5,0.0019002000000006162,region_6
+BD,region_7,Southern Sonora Coast,5,0.008421700000002513,region_7
+BD,region_8,Sinaloa Coast,5,-0.001564499999999842,region_8
+BD,region_9,Southeastern Gulf,5,0.015111300000002395,region_9
 CW,region_1,Western Upper Gulf,5,0.006921500000001869,region_1
 CW,region_2,Western Midriff Islands,5,-0.002367399999999921,region_2
 CW,region_3,Western Central Gulf,5,-0.0033669000000010538,region_3
@@ -71,105 +71,105 @@ CW,region_6,Eastern Midriff Islands,5,0.004072900000000688,region_6
 CW,region_7,Southern Sonora Coast,5,0.007764900000002394,region_7
 CW,region_8,Sinaloa Coast,5,-8.178999999997229e-4,region_8
 CW,region_9,Southeastern Gulf,5,0.014846900000002198,region_9
-HS,region_1,Western Upper Gulf,5,-0.002866500000000016,region_1
-HS,region_2,Western Midriff Islands,5,-0.009442400000000873,region_2
-HS,region_3,Western Central Gulf,5,0.002159100000000198,region_3
-HS,region_4,Western Southern Gulf,5,0.005489100000000611,region_4
-HS,region_5,Eastern Upper Gulf,5,-4.6770000000026827e-4,region_5
-HS,region_6,Eastern Midriff Islands,5,-0.006281000000000679,region_6
-HS,region_7,Southern Sonora Coast,5,-0.0014062000000003314,region_7
-HS,region_8,Sinaloa Coast,5,0.005771000000000636,region_8
-HS,region_9,Southeastern Gulf,5,0.0022253999999998606,region_9
+HS,region_1,Western Upper Gulf,5,-0.0022199999999999347,region_1
+HS,region_2,Western Midriff Islands,5,-0.0088612000000008,region_2
+HS,region_3,Western Central Gulf,5,0.0021263000000002084,region_3
+HS,region_4,Western Southern Gulf,5,0.005369500000000592,region_4
+HS,region_5,Eastern Upper Gulf,5,-1.8310000000018432e-4,region_5
+HS,region_6,Eastern Midriff Islands,5,-0.004268400000000396,region_6
+HS,region_7,Southern Sonora Coast,5,-0.001339200000000314,region_7
+HS,region_8,Sinaloa Coast,5,0.005712200000000625,region_8
+HS,region_9,Southeastern Gulf,5,0.0022021999999997975,region_9
 PRO,region_1,Western Upper Gulf,5,-0.0020214999999999595,region_1
 PRO,region_2,Western Midriff Islands,5,-0.006348700000000444,region_2
 PRO,region_3,Western Central Gulf,5,0.002024600000000236,region_3
-PRO,region_4,Western Southern Gulf,5,0.00469270000000051,region_4
+PRO,region_4,Western Southern Gulf,5,0.0046928000000005295,region_4
 PRO,region_5,Eastern Upper Gulf,5,-3.702000000001766e-4,region_5
-PRO,region_6,Eastern Midriff Islands,5,-0.0012600000000000833,region_6
-PRO,region_7,Southern Sonora Coast,5,-0.0011994000000002413,region_7
-PRO,region_8,Sinaloa Coast,5,0.005499200000000648,region_8
-PRO,region_9,Southeastern Gulf,5,0.0021009999999998456,region_9
-FIL,region_1,Western Upper Gulf,5,-0.0032781000000000056,region_1
-FIL,region_2,Western Midriff Islands,5,-0.010983800000001116,region_2
-FIL,region_3,Western Central Gulf,5,0.0022248000000001885,region_3
-FIL,region_4,Western Southern Gulf,5,0.005891700000000659,region_4
-FIL,region_5,Eastern Upper Gulf,5,-5.164000000002758e-4,region_5
-FIL,region_6,Eastern Midriff Islands,5,-0.008651700000000902,region_6
-FIL,region_7,Southern Sonora Coast,5,-0.001512000000000381,region_7
-FIL,region_8,Sinaloa Coast,5,0.0059196000000006285,region_8
-FIL,region_9,Southeastern Gulf,5,0.002296399999999854,region_9
-SEQ,region_1,Western Upper Gulf,5,-0.00330029999999999,region_1
-SEQ,region_2,Western Midriff Islands,5,-0.01099420000000105,region_2
-SEQ,region_3,Western Central Gulf,5,0.0022278000000001846,region_3
-SEQ,region_4,Western Southern Gulf,5,0.005882700000000621,region_4
-SEQ,region_5,Eastern Upper Gulf,5,-5.165000000003239e-4,region_5
-SEQ,region_6,Eastern Midriff Islands,5,-0.008931400000000938,region_6
-SEQ,region_7,Southern Sonora Coast,5,-0.00150730000000034,region_7
-SEQ,region_8,Sinaloa Coast,5,0.005894000000000634,region_8
-SEQ,region_9,Southeastern Gulf,5,0.0022782999999998543,region_9
-LE,region_1,Western Upper Gulf,5,-3.231999999997192e-4,region_1
-LE,region_2,Western Midriff Islands,5,-0.0019066999999995877,region_2
-LE,region_3,Western Central Gulf,5,0.006105600000000725,region_3
-LE,region_4,Western Southern Gulf,5,0.0052872000000006875,region_4
-LE,region_5,Eastern Upper Gulf,5,-0.006557000000000989,region_5
-LE,region_6,Eastern Midriff Islands,5,-0.003078200000000222,region_6
-LE,region_7,Southern Sonora Coast,5,0.00928970000000139,region_7
-LE,region_8,Sinaloa Coast,5,2.973000000000387e-4,region_8
-LE,region_9,Southeastern Gulf,5,0.006693300000000515,region_9
-LIV,region_1,Western Upper Gulf,5,-8.711999999997892e-4,region_1
-LIV,region_2,Western Midriff Islands,5,-0.0019158999999996033,region_2
-LIV,region_3,Western Central Gulf,5,0.00790250000000093,region_3
-LIV,region_4,Western Southern Gulf,5,0.004753200000000625,region_4
-LIV,region_5,Eastern Upper Gulf,5,-0.00445470000000073,region_5
-LIV,region_6,Eastern Midriff Islands,5,-0.0032825000000002266,region_6
-LIV,region_7,Southern Sonora Coast,5,0.012478300000001817,region_7
-LIV,region_8,Sinaloa Coast,5,-0.0033566000000004137,region_8
-LIV,region_9,Southeastern Gulf,5,0.003601400000000059,region_9
-ECO,region_1,Western Upper Gulf,5,2.251000000003479e-4,region_1
-ECO,region_2,Western Midriff Islands,5,-0.0018973999999995987,region_2
-ECO,region_3,Western Central Gulf,5,0.004309100000000504,region_3
-ECO,region_4,Western Southern Gulf,5,0.0058213000000007335,region_4
-ECO,region_5,Eastern Upper Gulf,5,-0.008659200000001218,region_5
-ECO,region_6,Eastern Midriff Islands,5,-0.0028740000000001924,region_6
-ECO,region_7,Southern Sonora Coast,5,0.006101100000000969,region_7
-ECO,region_8,Sinaloa Coast,5,0.0039510000000004914,region_8
-ECO,region_9,Southeastern Gulf,5,0.009785200000000945,region_9
+PRO,region_6,Eastern Midriff Islands,5,-0.001260000000000108,region_6
+PRO,region_7,Southern Sonora Coast,5,-0.0011995000000003082,region_7
+PRO,region_8,Sinaloa Coast,5,0.005499200000000637,region_8
+PRO,region_9,Southeastern Gulf,5,0.0021007999999998407,region_9
+FIL,region_1,Western Upper Gulf,5,-0.002316499999999928,region_1
+FIL,region_2,Western Midriff Islands,5,-0.010113300000000967,region_2
+FIL,region_3,Western Central Gulf,5,0.0021760000000001895,region_3
+FIL,region_4,Western Southern Gulf,5,0.005712100000000615,region_4
+FIL,region_5,Eastern Upper Gulf,5,-8.950000000017371e-5,region_5
+FIL,region_6,Eastern Midriff Islands,5,-0.005747300000000581,region_6
+FIL,region_7,Southern Sonora Coast,5,-0.0014105000000003063,region_7
+FIL,region_8,Sinaloa Coast,5,0.005828700000000672,region_8
+FIL,region_9,Southeastern Gulf,5,0.0022601999999998694,region_9
+SEQ,region_1,Western Upper Gulf,5,-0.0023215999999999137,region_1
+SEQ,region_2,Western Midriff Islands,5,-0.010121800000000935,region_2
+SEQ,region_3,Western Central Gulf,5,0.0021783000000001863,region_3
+SEQ,region_4,Western Southern Gulf,5,0.0057035000000005935,region_4
+SEQ,region_5,Eastern Upper Gulf,5,-8.940000000020402e-5,region_5
+SEQ,region_6,Eastern Midriff Islands,5,-0.005798200000000584,region_6
+SEQ,region_7,Southern Sonora Coast,5,-0.0014073000000003103,region_7
+SEQ,region_8,Sinaloa Coast,5,0.005808600000000654,region_8
+SEQ,region_9,Southeastern Gulf,5,0.0022455999999998655,region_9
+LE,region_1,Western Upper Gulf,5,0.005611000000000987,region_1
+LE,region_2,Western Midriff Islands,5,-0.0018864999999995962,region_2
+LE,region_3,Western Central Gulf,5,0.005336200000000646,region_3
+LE,region_4,Western Southern Gulf,5,0.005019600000000638,region_4
+LE,region_5,Eastern Upper Gulf,5,0.005137400000000463,region_5
+LE,region_6,Eastern Midriff Islands,5,-0.0014781000000000314,region_6
+LE,region_7,Southern Sonora Coast,5,0.0025477000000003157,region_7
+LE,region_8,Sinaloa Coast,5,0.004244300000000578,region_8
+LE,region_9,Southeastern Gulf,5,0.004752200000000187,region_9
+LIV,region_1,Western Upper Gulf,5,0.007413000000001192,region_1
+LIV,region_2,Western Midriff Islands,5,-0.0018920999999996108,region_2
+LIV,region_3,Western Central Gulf,5,0.006101200000000716,region_3
+LIV,region_4,Western Southern Gulf,5,0.004692200000000605,region_4
+LIV,region_5,Eastern Upper Gulf,5,0.003363600000000215,region_5
+LIV,region_6,Eastern Midriff Islands,5,-0.0013725000000000187,region_6
+LIV,region_7,Southern Sonora Coast,5,0.0027998000000003607,region_7
+LIV,region_8,Sinaloa Coast,5,0.0037577000000005114,region_8
+LIV,region_9,Southeastern Gulf,5,0.00404610000000004,region_9
+ECO,region_1,Western Upper Gulf,5,0.0038089000000007724,region_1
+ECO,region_2,Western Midriff Islands,5,-0.0018807999999996185,region_2
+ECO,region_3,Western Central Gulf,5,0.0045715000000005335,region_3
+ECO,region_4,Western Southern Gulf,5,0.005347200000000669,region_4
+ECO,region_5,Eastern Upper Gulf,5,0.00691140000000069,region_5
+ECO,region_6,Eastern Midriff Islands,5,-0.0015835000000001052,region_6
+ECO,region_7,Southern Sonora Coast,5,0.002295500000000275,region_7
+ECO,region_8,Sinaloa Coast,5,0.004731000000000631,region_8
+ECO,region_9,Southeastern Gulf,5,0.0054582000000003295,region_9
 NP,region_1,Western Upper Gulf,5,-0.0031999999999997694,region_1
 NP,region_2,Western Midriff Islands,5,-0.0037999999999998708,region_2
-NP,region_3,Western Central Gulf,5,0.002870200000000395,region_3
+NP,region_3,Western Central Gulf,5,0.002863700000000389,region_3
 NP,region_4,Western Southern Gulf,5,0.009200000000001003,region_4
 NP,region_5,Eastern Upper Gulf,5,7.02899999999804e-4,region_5
-NP,region_6,Eastern Midriff Islands,5,9.274000000001394e-4,region_6
-NP,region_7,Southern Sonora Coast,5,0.0016609000000000903,region_7
-NP,region_8,Sinaloa Coast,5,0.006301700000000803,region_8
+NP,region_6,Eastern Midriff Islands,5,9.264000000001106e-4,region_6
+NP,region_7,Southern Sonora Coast,5,0.0011948000000000087,region_7
+NP,region_8,Sinaloa Coast,5,0.006363100000000804,region_8
 NP,region_9,Southeastern Gulf,5,0.0041999999999996485,region_9
-SP,region_1,Western Upper Gulf,5,3.0320000000034385e-4,region_1
-SP,region_2,Western Midriff Islands,5,-0.005305900000000193,region_2
-SP,region_3,Western Central Gulf,5,0.004050000000000451,region_3
-SP,region_4,Western Southern Gulf,5,0.005999500000000714,region_4
-SP,region_5,Eastern Upper Gulf,5,-0.001228300000000301,region_5
-SP,region_6,Eastern Midriff Islands,5,-0.004246900000000201,region_6
-SP,region_7,Southern Sonora Coast,5,0.0016443000000003923,region_7
-SP,region_8,Sinaloa Coast,5,0.0022175000000007575,region_8
-SP,region_9,Southeastern Gulf,5,0.0031561999999999042,region_9
-ICO,region_1,Western Upper Gulf,5,1.6020000000031387e-4,region_1
-ICO,region_2,Western Midriff Islands,5,-0.0039288999999999834,region_2
-ICO,region_3,Western Central Gulf,5,0.004250000000000438,region_3
-ICO,region_4,Western Southern Gulf,5,0.0059439000000006716,region_4
-ICO,region_5,Eastern Upper Gulf,5,-0.00212190000000038,region_5
-ICO,region_6,Eastern Midriff Islands,5,-0.005352600000000244,region_6
-ICO,region_7,Southern Sonora Coast,5,0.0015539000000004384,region_7
-ICO,region_8,Sinaloa Coast,5,7.807000000008063e-4,region_8
-ICO,region_9,Southeastern Gulf,5,0.002742099999999945,region_9
-LSP,region_1,Western Upper Gulf,5,4.4620000000037487e-4,region_1
-LSP,region_2,Western Midriff Islands,5,-0.006682900000000392,region_2
-LSP,region_3,Western Central Gulf,5,0.003850100000000425,region_3
-LSP,region_4,Western Southern Gulf,5,0.006054900000000716,region_4
-LSP,region_5,Eastern Upper Gulf,5,-3.3460000000026503e-4,region_5
-LSP,region_6,Eastern Midriff Islands,5,-0.0031410000000002243,region_6
-LSP,region_7,Southern Sonora Coast,5,0.0017347000000003097,region_7
-LSP,region_8,Sinaloa Coast,5,0.0036543000000007365,region_8
-LSP,region_9,Southeastern Gulf,5,0.0035704999999998624,region_9
+SP,region_1,Western Upper Gulf,5,4.5100000000035444e-4,region_1
+SP,region_2,Western Midriff Islands,5,-0.004119900000000077,region_2
+SP,region_3,Western Central Gulf,5,0.00398750000000044,region_3
+SP,region_4,Western Southern Gulf,5,0.005767100000000671,region_4
+SP,region_5,Eastern Upper Gulf,5,-7.969000000002442e-4,region_5
+SP,region_6,Eastern Midriff Islands,5,-0.002411999999999993,region_6
+SP,region_7,Southern Sonora Coast,5,0.0016238000000003575,region_7
+SP,region_8,Sinaloa Coast,5,0.002083600000000725,region_8
+SP,region_9,Southeastern Gulf,5,0.0028748999999998748,region_9
+ICO,region_1,Western Upper Gulf,5,8.174000000003443e-4,region_1
+ICO,region_2,Western Midriff Islands,5,-0.003420999999999926,region_2
+ICO,region_3,Western Central Gulf,5,0.004154300000000454,region_3
+ICO,region_4,Western Southern Gulf,5,0.005717000000000646,region_4
+ICO,region_5,Eastern Upper Gulf,5,-0.001609500000000286,region_5
+ICO,region_6,Eastern Midriff Islands,5,-0.003530000000000023,region_6
+ICO,region_7,Southern Sonora Coast,5,0.001512900000000437,region_7
+ICO,region_8,Sinaloa Coast,5,8.147000000007636e-4,region_8
+ICO,region_9,Southeastern Gulf,5,0.0024802999999998837,region_9
+LSP,region_1,Western Upper Gulf,5,8.450000000037793e-5,region_1
+LSP,region_2,Western Midriff Islands,5,-0.004818700000000235,region_2
+LSP,region_3,Western Central Gulf,5,0.0038210000000004473,region_3
+LSP,region_4,Western Southern Gulf,5,0.005816900000000675,region_4
+LSP,region_5,Eastern Upper Gulf,5,1.6099999999846865e-5,region_5
+LSP,region_6,Eastern Midriff Islands,5,-0.0012939000000000251,region_6
+LSP,region_7,Southern Sonora Coast,5,0.0017347000000003346,region_7
+LSP,region_8,Sinaloa Coast,5,0.0033523000000006717,region_8
+LSP,region_9,Southeastern Gulf,5,0.0032694999999998485,region_9
 CCE,region_1,Western Upper Gulf,0,NA,region_1
 CCE,region_2,Western Midriff Islands,0,NA,region_2
 CCE,region_3,Western Central Gulf,0,NA,region_3
@@ -179,12 +179,12 @@ CCE,region_6,Eastern Midriff Islands,0,NA,region_6
 CCE,region_7,Southern Sonora Coast,0,NA,region_7
 CCE,region_8,Sinaloa Coast,0,NA,region_8
 CCE,region_9,Southeastern Gulf,0,NA,region_9
-TR,region_1,Western Upper Gulf,5,-8.530999999997554e-4,region_1
-TR,region_2,Western Midriff Islands,5,-0.005900200000000446,region_2
-TR,region_3,Western Central Gulf,5,0.002282700000000262,region_3
-TR,region_4,Western Southern Gulf,5,0.0055475000000006595,region_4
-TR,region_5,Eastern Upper Gulf,5,-0.0010654000000003508,region_5
-TR,region_6,Eastern Midriff Islands,5,-0.002911000000000307,region_6
-TR,region_7,Southern Sonora Coast,5,0.015788700000002702,region_7
-TR,region_8,Sinaloa Coast,5,0.006110900000000547,region_8
-TR,region_9,Southeastern Gulf,5,0.011087400000001205,region_9
+TR,region_1,Western Upper Gulf,5,-0.0014452999999998476,region_1
+TR,region_2,Western Midriff Islands,5,-0.00434420000000025,region_2
+TR,region_3,Western Central Gulf,5,0.0020121000000002604,region_3
+TR,region_4,Western Southern Gulf,5,0.005164500000000607,region_4
+TR,region_5,Eastern Upper Gulf,5,3.4139999999992e-4,region_5
+TR,region_6,Eastern Midriff Islands,5,-8.210000000005894e-5,region_6
+TR,region_7,Southern Sonora Coast,5,0.004449800000000749,region_7
+TR,region_8,Sinaloa Coast,5,0.005619100000000598,region_8
+TR,region_9,Southeastern Gulf,5,0.00679790000000054,region_9
