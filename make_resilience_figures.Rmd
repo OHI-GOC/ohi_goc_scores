@@ -4,6 +4,8 @@ output:
   html_document:
     toc: true
     toc_float: true
+editor_options: 
+  chunk_output_type: console
 ---
 
 This document builds figures from `resilience_scores.csv` written by `update_scores.Rmd` (`sync_resilience()` → `describe_resilience()` → `build_resilience()`). Resilience is shown on its own: it is not folded into goal status or pressures. Run the resilience chunks in `update_scores.Rmd` first, then knit this file. PNGs are saved in `figures/resilience/`.
@@ -38,7 +40,7 @@ region_labels <- c(
   region_9 = "Southeastern Gulf"
 )
 
-region_colors <- c(
+region_colours <- c(
   "Western Upper Gulf" = "#C03729",
   "Western Midriff Islands" = "#E68C7C",
   "Western Central Gulf" = "#FC8F24",
@@ -51,18 +53,18 @@ region_colors <- c(
   "Gulf of California" = "#111111"
 )
 
-# Display names and colors for resilience categories.
-res_categories <- c("social", "ecological", "govt_actions_investment", "INDEX")
+# Display names and colours for resilience categories.
+res_categories <- c("social", "ecological", "programs_regulations_investment", "INDEX")
 res_display_names <- c(
   social = "Social",
   ecological = "Ecological",
-  govt_actions_investment = "Government investment",
+  programs_regulations_investment = "Programs, regulations & investment",
   INDEX = "Overall resilience"
 )
-res_colors <- c(
+res_colours <- c(
   Social = "#5B7C99",
   Ecological = "#2F7A64",
-  "Government investment" = "#9A5723",
+  "Programs, regulations & investment" = "#9A5723",
   "Overall resilience" = "#111111"
 )
 
@@ -87,7 +89,7 @@ pub_theme <- function(base_size = 11) {
 
 # Read resilience scores
 
-Scores run from 0 to 1. `INDEX` is the mean of the three category status scores when all three are present. Social and ecological layers currently end in 2024, so overall `INDEX` status is blank in 2025 until those layers are updated. Figures that need a complete INDEX year use the latest year with a non-missing INDEX status.
+Scores run from 0 to 1. `INDEX` is the mean of the three category status scores when all three are present. Social layers currently end in 2024, while ecological (BD) and investment can extend through 2025, so overall `INDEX` status may be blank in years where any category is missing. Figures that need a complete INDEX year use the latest year with a non-missing INDEX status.
 
 ```{r read-resilience}
 resilience <- read_csv(here("resilience_scores.csv"), show_col_types = FALSE) %>%
@@ -127,12 +129,10 @@ One line per region for `INDEX` status, with the Gulf average in black.
 ```{r line-index-regions}
 res_index_regions <- res_status %>%
   filter(category == "INDEX", region %in% names(region_labels)) %>%
-  mutate(region_label = factor(region_label, levels = unname(region_labels))) |> 
-  filter(year %in% 2019:2024)
+  mutate(region_label = factor(region_label, levels = unname(region_labels)))
 
 res_index_goc <- res_status %>%
-  filter(category == "INDEX", region == "region_0")|> 
-  filter(year %in% 2019:2024)
+  filter(category == "INDEX", region == "region_0")
 
 res_line_index <- ggplot() +
   geom_line(
@@ -155,26 +155,26 @@ res_line_index <- ggplot() +
     aes(x = year, y = score),
     color = "#111111", size = 2.2, stroke = 0, na.rm = TRUE
   ) +
-  scale_color_manual(values = region_colors, name = "Region") +
+  scale_color_manual(values = region_colours, name = "Region") +
   scale_x_continuous(breaks = years_res) +
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
   labs(
-    title = "Overall resilience by region, avg of social, ecological, and govt investment status scores",
-    subtitle = "Black line is the Gulf average, across all regions",
+    title = "Overall resilience by region",
+    subtitle = "Black line is the Gulf average (region_0). Scores are 0 to 1.",
     x = "Year",
     y = "Resilience score",
-    caption = ""
+    caption = "INDEX is the mean of social, ecological, and programs/regulations/investment status when all three are present."
   ) +
   pub_theme()
 
 res_line_index_path <- file.path(fig_dir, "resilience_index_by_region.png")
-ggsave(res_line_index_path, res_line_index, width = 10, height = 7, dpi = 300, bg = "white")
+ggsave(res_line_index_path, res_line_index, width = 8.5, height = 5, dpi = 300, bg = "white")
 res_line_index
 ```
 
 # Categories over time (Gulf average)
 
-Social, ecological, government investment, and overall INDEX for `region_0`.
+Social, ecological, programs/regulations/investment, and overall INDEX for `region_0`.
 
 ```{r line-categories-goc}
 res_goc_cats <- res_status %>%
@@ -186,15 +186,15 @@ res_line_cats <- ggplot(
 ) +
   geom_line(linewidth = 0.9, na.rm = TRUE) +
   geom_point(size = 2, stroke = 0, na.rm = TRUE) +
-  scale_color_manual(values = res_colors, name = "Category") +
+  scale_color_manual(values = res_colours, name = "Category") +
   scale_x_continuous(breaks = years_res) +
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
   labs(
     title = "Gulf of California resilience by category",
-    subtitle = "Black line is the Gulf average, across all regions",
+    subtitle = "region_0 mean of the nine regions",
     x = "Year",
     y = "Resilience score",
-    caption = " "
+    caption = "Social layers currently end in 2024; ecological (BD) and investment can extend through 2025."
   ) +
   pub_theme()
 
@@ -205,7 +205,7 @@ res_line_cats
 
 # Categories by region over time
 
-One panel per category. Region lines use the same colors as the goal-score figures.
+One panel per category. Region lines use the same colours as the goal-score figures.
 
 ```{r line-categories-by-region}
 res_cat_regions <- res_status %>%
@@ -219,7 +219,7 @@ res_line_facets <- ggplot(
   geom_line(linewidth = 0.65, alpha = 0.9, na.rm = TRUE) +
   geom_point(size = 1.5, stroke = 0, na.rm = TRUE) +
   facet_wrap(~category_label, ncol = 2) +
-  scale_color_manual(values = region_colors, name = "Region") +
+  scale_color_manual(values = region_colours, name = "Region") +
   scale_x_continuous(breaks = years_res) +
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
   labs(
@@ -240,7 +240,7 @@ res_line_facets
 
 # Latest-year heatmap
 
-Category by region for the latest year with an INDEX status score. Color is the 0-1 status score.
+Category by region for the latest year with an INDEX status score. Colour is the 0–1 status score.
 
 ```{r heatmap-latest}
 res_heat_year <- res_index_year
@@ -272,13 +272,13 @@ res_heat_plot <- ggplot(res_heat, aes(x = region_label, y = category_label)) +
   labs(
     x = NULL, y = NULL,
     title = paste0("Resilience status by category and region (", res_heat_year, ")"),
-    caption = "Grey tiles have no score for that year. The Gulf column is region_0."
+    caption = ""
   ) +
   pub_theme() +
   theme(panel.grid = element_blank(), panel.border = element_blank())
 
 res_heat_path <- file.path(fig_dir, "resilience_status_heatmap.png")
-ggsave(res_heat_path, res_heat_plot, width = 11, height = 6, dpi = 300, bg = "white")
+ggsave(res_heat_path, res_heat_plot, width = 9, height = 4.2, dpi = 300, bg = "white")
 res_heat_plot
 ```
 
@@ -299,7 +299,7 @@ res_bar_plot <- ggplot(
   aes(x = region_label, y = score, fill = category_label)
 ) +
   geom_col(position = position_dodge(width = 0.8), width = 0.75, na.rm = TRUE) +
-  scale_fill_manual(values = res_colors, name = "Category") +
+  scale_fill_manual(values = res_colours, name = "Category") +
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
   scale_x_discrete(guide = guide_axis(angle = 45)) +
   labs(
@@ -346,7 +346,7 @@ res_trend_heat <- ggplot(res_trend_latest, aes(x = region_label, y = category_la
   labs(
     x = NULL, y = NULL,
     title = paste0("Resilience trend by category and region (", res_heat_year, ")"),
-    caption = "Trend is the yearly percent change of scores over a 5-year window."
+    caption = "Trend is the yearly percent change of status over a five year window."
   ) +
   pub_theme() +
   theme(panel.grid = element_blank(), panel.border = element_blank())
@@ -378,8 +378,8 @@ tibble(
   ),
   description = c(
     "INDEX resilience status over time by region, with Gulf average",
-    "Gulf-average status for social, ecological, investment, and INDEX",
-    "Status over time faceted by category, colored by region",
+    "Gulf-average status for social, ecological, programs/investment, and INDEX",
+    "Status over time faceted by category, coloured by region",
     paste0("Category-by-region status heatmap for ", res_heat_year),
     paste0("Grouped status bars by region for ", res_heat_year),
     paste0("Category-by-region trend heatmap for ", res_heat_year)
