@@ -4,8 +4,9 @@
 # A score of 0 is still a score, so the product is present.
 # A missing score means there is no evidence the product occurs there.
 #
-# fofm is fish oil and fish meal. aquar is ornamentals.
-# residuals is fish residues.
+# fofm is fish oil and fish meal. orna is ornamentals.
+# resid is fish residues. mine is coastal mining.
+# These names match the sectors in the vulnerability matrix.
 #
 # Saved file: layers/np_weight.csv
 # Columns: rgn_id, product, weight
@@ -16,8 +17,8 @@
 
 np_weights <- function(layers_dir = here::here("layers")) {
   sources <- tibble(
-    product = c("fofm", "aquar", "residuals"),
-    layer_id = c("NP_FOFM_scores", "NP_ORNA_scores", "NP_RESD_scores")
+    product = c("fofm", "orna", "resid", "mine"),
+    layer_id = c("NP_FOFM_scores", "NP_ORNA_scores", "NP_RESD_scores", "NP_MINE_scores")
   )
 
   presence <- sources %>%
@@ -55,7 +56,7 @@ np_weights <- function(layers_dir = here::here("layers")) {
   register_weight_layer(
     "np_weight",
     "Natural product presence weights",
-    "1 when that product has a score in the latest year. Products are fish oil and fish meal, ornamentals, and fish residues."
+    "1 when that product has a score in the latest year. Products are fish oil and fish meal, ornamentals, fish residues, and coastal mining."
   )
 
   weights

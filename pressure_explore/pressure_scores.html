@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+
+
+<title>Pressure scores by goal</title>
+
+<script src="pressure_scores_files/header-attrs-2.29/header-attrs.js"></script>
+<script src="pressure_scores_files/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="pressure_scores_files/bootstrap-3.3.5/css/bootstrap.min.css" rel="stylesheet" />
+<script src="pressure_scores_files/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="pressure_scores_files/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="pressure_scores_files/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="pressure_scores_files/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="pressure_scores_files/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="pressure_scores_files/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="pressure_scores_files/navigation-1.1/tabsets.js"></script>
+<link href="pressure_scores_files/highlightjs-9.12.0/default.css" rel="stylesheet" />
+<script src="pressure_scores_files/highlightjs-9.12.0/highlight.js"></script>
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Pressure scores by goal</h1>
+
+</div>
+
+
+<p>The first section is the pressure score itself. The map is the 2025 score. Darker red is a higher pressure, and the scale on every map runs from 0 to 1. The plot beside it is that same score from 2018 to 2025, with one line for each region.</p>
+<p>The second section is the recent trend. For each region, a straight line is fitted to the pressure score in 2021–2025. The number on the map is the slope, in pressure points per year. Red is a rising pressure and blue is a falling pressure. The color scale is the same on every trend map.</p>
+<p>Local coastal access (<code>LCA</code>) and coastal community engagement (<code>CCE</code>) have no pressure score, so those maps are grey and those lines are absent.</p>
+<div id="pressure-scores" class="section level1">
+<h1>Pressure scores</h1>
+<div id="artisanal-opportunity-ao" class="section level2">
+<h2>Artisanal opportunity (AO)</h2>
+<p><img src="maps/pressure_map_AO.png" width="46%"><img src="trends/pressure_trend_AO.png" width="52%"></p>
+</div>
+<div id="artisanal-fishing-opportunity-afo" class="section level2">
+<h2>Artisanal fishing opportunity (AFO)</h2>
+<p><img src="maps/pressure_map_AFO.png" width="46%"><img src="trends/pressure_trend_AFO.png" width="52%"></p>
+</div>
+<div id="local-coastal-access-lca" class="section level2">
+<h2>Local coastal access (LCA)</h2>
+<p><img src="maps/pressure_map_LCA.png" width="46%"><img src="trends/pressure_trend_LCA.png" width="52%"></p>
+</div>
+<div id="food-provision-fp" class="section level2">
+<h2>Food provision (FP)</h2>
+<p><img src="maps/pressure_map_FP.png" width="46%"><img src="trends/pressure_trend_FP.png" width="52%"></p>
+</div>
+<div id="fisheries-fis" class="section level2">
+<h2>Fisheries (FIS)</h2>
+<p><img src="maps/pressure_map_FIS.png" width="46%"><img src="trends/pressure_trend_FIS.png" width="52%"></p>
+</div>
+<div id="mariculture-mar" class="section level2">
+<h2>Mariculture (MAR)</h2>
+<p><img src="maps/pressure_map_MAR.png" width="46%"><img src="trends/pressure_trend_MAR.png" width="52%"></p>
+</div>
+<div id="biodiversity-bd" class="section level2">
+<h2>Biodiversity (BD)</h2>
+<p><img src="maps/pressure_map_BD.png" width="46%"><img src="trends/pressure_trend_BD.png" width="52%"></p>
+</div>
+<div id="clean-water-cw" class="section level2">
+<h2>Clean water (CW)</h2>
+<p><img src="maps/pressure_map_CW.png" width="46%"><img src="trends/pressure_trend_CW.png" width="52%"></p>
+</div>
+<div id="habitat-services-hs" class="section level2">
+<h2>Habitat services (HS)</h2>
+<p><img src="maps/pressure_map_HS.png" width="46%"><img src="trends/pressure_trend_HS.png" width="52%"></p>
+</div>
+<div id="coastal-protection-pro" class="section level2">
+<h2>Coastal protection (PRO)</h2>
+<p><img src="maps/pressure_map_PRO.png" width="46%"><img src="trends/pressure_trend_PRO.png" width="52%"></p>
+</div>
+<div id="pollution-filtration-fil" class="section level2">
+<h2>Pollution filtration (FIL)</h2>
+<p><img src="maps/pressure_map_FIL.png" width="46%"><img src="trends/pressure_trend_FIL.png" width="52%"></p>
+</div>
+<div id="carbon-sequestration-seq" class="section level2">
+<h2>Carbon sequestration (SEQ)</h2>
+<p><img src="maps/pressure_map_SEQ.png" width="46%"><img src="trends/pressure_trend_SEQ.png" width="52%"></p>
+</div>
+<div id="livelihoods-and-economies-le" class="section level2">
+<h2>Livelihoods and economies (LE)</h2>
+<p><img src="maps/pressure_map_LE.png" width="46%"><img src="trends/pressure_trend_LE.png" width="52%"></p>
+</div>
+<div id="livelihoods-liv" class="section level2">
+<h2>Livelihoods (LIV)</h2>
+<p><img src="maps/pressure_map_LIV.png" width="46%"><img src="trends/pressure_trend_LIV.png" width="52%"></p>
+</div>
+<div id="economies-eco" class="section level2">
+<h2>Economies (ECO)</h2>
+<p><img src="maps/pressure_map_ECO.png" width="46%"><img src="trends/pressure_trend_ECO.png" width="52%"></p>
+</div>
+<div id="natural-products-np" class="section level2">
+<h2>Natural products (NP)</h2>
+<p><img src="maps/pressure_map_NP.png" width="46%"><img src="trends/pressure_trend_NP.png" width="52%"></p>
+</div>
+<div id="sense-of-place-sp" class="section level2">
+<h2>Sense of place (SP)</h2>
+<p><img src="maps/pressure_map_SP.png" width="46%"><img src="trends/pressure_trend_SP.png" width="52%"></p>
+</div>
+<div id="iconic-species-ico" class="section level2">
+<h2>Iconic species (ICO)</h2>
+<p><img src="maps/pressure_map_ICO.png" width="46%"><img src="trends/pressure_trend_ICO.png" width="52%"></p>
+</div>
+<div id="lasting-special-places-lsp" class="section level2">
+<h2>Lasting special places (LSP)</h2>
+<p><img src="maps/pressure_map_LSP.png" width="46%"><img src="trends/pressure_trend_LSP.png" width="52%"></p>
+</div>
+<div id="coastal-community-engagement-cce" class="section level2">
+<h2>Coastal community engagement (CCE)</h2>
+<p><img src="maps/pressure_map_CCE.png" width="46%"><img src="trends/pressure_trend_CCE.png" width="52%"></p>
+</div>
+<div id="tourism-and-recreation-tr" class="section level2">
+<h2>Tourism and recreation (TR)</h2>
+<p><img src="maps/pressure_map_TR.png" width="46%"><img src="trends/pressure_trend_TR.png" width="52%"></p>
+</div>
+</div>
+<div id="pressure-trends" class="section level1">
+<h1>Pressure trends</h1>
+<p>Each map is the slope of a line fitted to that region for 2021–2025. A positive slope is an increase in pressure.</p>
+<div id="artisanal-opportunity-ao-trend" class="section level2">
+<h2>Artisanal opportunity (AO) trend</h2>
+<p><img src="trend_maps/pressure_lm_AO.png" width="62%"></p>
+</div>
+<div id="artisanal-fishing-opportunity-afo-trend" class="section level2">
+<h2>Artisanal fishing opportunity (AFO) trend</h2>
+<p><img src="trend_maps/pressure_lm_AFO.png" width="62%"></p>
+</div>
+<div id="local-coastal-access-lca-trend" class="section level2">
+<h2>Local coastal access (LCA) trend</h2>
+<p><img src="trend_maps/pressure_lm_LCA.png" width="62%"></p>
+</div>
+<div id="food-provision-fp-trend" class="section level2">
+<h2>Food provision (FP) trend</h2>
+<p><img src="trend_maps/pressure_lm_FP.png" width="62%"></p>
+</div>
+<div id="fisheries-fis-trend" class="section level2">
+<h2>Fisheries (FIS) trend</h2>
+<p><img src="trend_maps/pressure_lm_FIS.png" width="62%"></p>
+</div>
+<div id="mariculture-mar-trend" class="section level2">
+<h2>Mariculture (MAR) trend</h2>
+<p><img src="trend_maps/pressure_lm_MAR.png" width="62%"></p>
+</div>
+<div id="biodiversity-bd-trend" class="section level2">
+<h2>Biodiversity (BD) trend</h2>
+<p><img src="trend_maps/pressure_lm_BD.png" width="62%"></p>
+</div>
+<div id="clean-water-cw-trend" class="section level2">
+<h2>Clean water (CW) trend</h2>
+<p><img src="trend_maps/pressure_lm_CW.png" width="62%"></p>
+</div>
+<div id="habitat-services-hs-trend" class="section level2">
+<h2>Habitat services (HS) trend</h2>
+<p><img src="trend_maps/pressure_lm_HS.png" width="62%"></p>
+</div>
+<div id="coastal-protection-pro-trend" class="section level2">
+<h2>Coastal protection (PRO) trend</h2>
+<p><img src="trend_maps/pressure_lm_PRO.png" width="62%"></p>
+</div>
+<div id="pollution-filtration-fil-trend" class="section level2">
+<h2>Pollution filtration (FIL) trend</h2>
+<p><img src="trend_maps/pressure_lm_FIL.png" width="62%"></p>
+</div>
+<div id="carbon-sequestration-seq-trend" class="section level2">
+<h2>Carbon sequestration (SEQ) trend</h2>
+<p><img src="trend_maps/pressure_lm_SEQ.png" width="62%"></p>
+</div>
+<div id="livelihoods-and-economies-le-trend" class="section level2">
+<h2>Livelihoods and economies (LE) trend</h2>
+<p><img src="trend_maps/pressure_lm_LE.png" width="62%"></p>
+</div>
+<div id="livelihoods-liv-trend" class="section level2">
+<h2>Livelihoods (LIV) trend</h2>
+<p><img src="trend_maps/pressure_lm_LIV.png" width="62%"></p>
+</div>
+<div id="economies-eco-trend" class="section level2">
+<h2>Economies (ECO) trend</h2>
+<p><img src="trend_maps/pressure_lm_ECO.png" width="62%"></p>
+</div>
+<div id="natural-products-np-trend" class="section level2">
+<h2>Natural products (NP) trend</h2>
+<p><img src="trend_maps/pressure_lm_NP.png" width="62%"></p>
+</div>
+<div id="sense-of-place-sp-trend" class="section level2">
+<h2>Sense of place (SP) trend</h2>
+<p><img src="trend_maps/pressure_lm_SP.png" width="62%"></p>
+</div>
+<div id="iconic-species-ico-trend" class="section level2">
+<h2>Iconic species (ICO) trend</h2>
+<p><img src="trend_maps/pressure_lm_ICO.png" width="62%"></p>
+</div>
+<div id="lasting-special-places-lsp-trend" class="section level2">
+<h2>Lasting special places (LSP) trend</h2>
+<p><img src="trend_maps/pressure_lm_LSP.png" width="62%"></p>
+</div>
+<div id="coastal-community-engagement-cce-trend" class="section level2">
+<h2>Coastal community engagement (CCE) trend</h2>
+<p><img src="trend_maps/pressure_lm_CCE.png" width="62%"></p>
+</div>
+<div id="tourism-and-recreation-tr-trend" class="section level2">
+<h2>Tourism and recreation (TR) trend</h2>
+<p><img src="trend_maps/pressure_lm_TR.png" width="62%"></p>
+</div>
+</div>
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

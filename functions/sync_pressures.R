@@ -5,17 +5,23 @@
 # replace the status rows already in layers.csv.
 #
 # A catalog row with no filename or filepath is ignored.
-# A weight row is ignored. Weights are not pressure scores.
+# A weight row with a file is saved too. Its columns are kept.
+# Region ids in a weight file are rewritten as region_1, region_2, and so on.
 #
-# Saved file: layers/{short_name}.csv
+# Saved pressure file: layers/{short_name}.csv
 # Columns: rgn_id, year, score, layer_id
 #   The value column is renamed to score. It may be named pressure, status, or anything else.
 #   Region ids are rewritten as region_1, region_2, and so on.
 #   Years that are missing from the source file are not added.
+# Saved weight file: layers/{short_name}.csv
+#   The source columns are kept. The file is not reshaped into a pressure score.
 #
 # The function returns the rows that were not saved.
-# Running it again drops those pressure ids from layers.csv before appending,
-# so the pressure rows are not stacked twice.
+# Running it again drops the pressure ids it manages from layers.csv before
+# appending, so the pressure rows are not stacked twice. A pressure row whose
+# id is no longer in the catalog is removed. A catalog weight row is removed
+# on the same rule. Calculated weights and weight rows from the status list
+# stay.
 
 sync_pressures <- function(
   pressures_url = NULL,
@@ -57,9 +63,9 @@ sync_pressures <- function(
       id_missing = blank_cell(layer_id)
     )
 
-  # Weights, and rows with no file, are not errors.
+  # A row with no file is not an error. Weight rows with a file are copied.
   to_copy <- catalog %>%
-    filter(!is_weight, !path_missing)
+    filter(!path_missing)
 
   problems <- problem_table()
 
@@ -93,13 +99,27 @@ sync_pressures <- function(
   saved <- ready[0, ]
 
   for (i in seq_len(nrow(ready))) {
-    downloaded <- read_github_csv(ready$path[i])
+    local_path <- if (isTRUE(ready$is_weight[i])) {
+      local_weight_path(ready$file_path[i], ready$file_name[i])
+    } else {
+      NA_character_
+    }
+    if (!is.na(local_path)) {
+      downloaded <- list(data = read_csv(local_path, show_col_types = FALSE), problem = NULL)
+      message("Read ", ready$layer_id[i], " from ", local_path)
+    } else {
+      downloaded <- read_github_csv(ready$path[i])
+    }
     if (!is.null(downloaded$problem)) {
       problems <- add_problem(problems, ready[i, ], downloaded$problem)
       next
     }
 
-    standardized <- standardize_pressure(downloaded$data, ready$layer_id[i])
+    standardized <- if (isTRUE(ready$is_weight[i])) {
+      standardize_weight(downloaded$data)
+    } else {
+      standardize_pressure(downloaded$data, ready$layer_id[i])
+    }
     if (!is.null(standardized$problem)) {
       problems <- add_problem(problems, ready[i, ], standardized$problem)
       next
@@ -111,11 +131,36 @@ sync_pressures <- function(
     saved <- bind_rows(saved, ready[i, ])
   }
 
-  # Drop pressure ids already in the registry, then append the files just saved.
-  # Status rows are left as they are.
+  # Drop ids this catalog still lists, then append the files just saved.
+  # Also drop pressure rows, and catalog weight rows, whose ids were renamed
+  # or removed. Calculated weights have status "calculated". Weight rows from
+  # the status list have a units value, or a status that starts with "complete".
+  catalog_ids <- named$layer_id
+  pressure_ids <- named$layer_id[!named$is_weight %in% TRUE]
+  layer_type <- str_to_lower(str_trim(as.character(layers$layer_type)))
+  row_status <- str_to_lower(str_trim(as.character(layers$status)))
+  row_status[is.na(row_status)] <- ""
+  obsolete <- (layer_type == "pressure" & !layers$layer_id %in% pressure_ids) |
+    (
+      layer_type == "weights" &
+        !layers$layer_id %in% catalog_ids &
+        blank_cell(layers$units) &
+        row_status != "calculated" &
+        !str_starts(row_status, "complete")
+    )
+  obsolete[is.na(obsolete)] <- FALSE
+  removed_ids <- layers$layer_id[obsolete]
+  if (length(removed_ids) > 0) {
+    message(
+      "Removed ", length(removed_ids),
+      " obsolete row(s) from layers.csv: ",
+      paste(removed_ids, collapse = ", ")
+    )
+  }
+
   drop_ids <- named$layer_id
   layers <- layers %>%
-    filter(!layer_id %in% drop_ids)
+    filter(!obsolete, !layer_id %in% drop_ids)
 
   if (nrow(saved) > 0) {
     layers <- bind_rows(layers, pressure_registry_rows(saved))
@@ -123,16 +168,64 @@ sync_pressures <- function(
 
   write_csv(layers, layers_path)
 
-  skipped <- sum(catalog$is_weight | catalog$path_missing, na.rm = TRUE)
+  n_weight <- sum(saved$is_weight, na.rm = TRUE)
+  n_pressure <- nrow(saved) - n_weight
+  skipped <- sum(catalog$path_missing, na.rm = TRUE)
   message(
-    "Saved ", nrow(saved), " pressure file(s) to ", layers_dir, ". ",
-    skipped, " catalog row(s) were skipped."
+    "Saved ", n_pressure, " pressure file(s) and ",
+    n_weight, " weight file(s) to ", layers_dir, ". ",
+    skipped, " catalog row(s) had no file."
   )
   if (nrow(problems) > 0) {
     message(nrow(problems), " pressure file(s) were not saved.")
   }
 
   problems
+}
+
+# A weight file that is not on GitHub is read from the catalog path when
+# that path exists on this machine, or from the shared goal-prep folder.
+local_weight_path <- function(file_path, file_name) {
+  file_path <- str_remove(as.character(file_path), "/+$")
+  candidates <- c(
+    file.path(file_path, file_name),
+    file.path(
+      "/home/shares/ohi/OHI_GOC/goal_prep",
+      str_remove(file_path, "^/+"),
+      file_name
+    )
+  )
+  found <- candidates[file.exists(candidates)]
+  if (length(found) == 0) {
+    return(NA_character_)
+  }
+  found[[1]]
+}
+
+# A weight file keeps its columns. Region ids are rewritten when a region
+# column is present. The weight column name is recorded for layers.csv.
+standardize_weight <- function(data) {
+  names(data) <- str_trim(names(data))
+  region_name <- first_column(data, c(
+    "rgn_id", "region_id", "regions", "rgns", "region",
+    "OHI_region_est", "OHI_region_no", "OHI_region"
+  ))
+  if (!is.na(region_name)) {
+    data[[region_name]] <- standard_pressure_rgn_id(data[[region_name]])
+  }
+
+  weight_name <- first_column(data, c(
+    "weight", "fis_weight", "mar_weight", "present", "prop_of_rgn"
+  ))
+  if (is.na(weight_name)) {
+    numeric_cols <- names(data)[vapply(data, is.numeric, logical(1))]
+    numeric_cols <- setdiff(numeric_cols, c("year", "ano"))
+    if (length(numeric_cols) == 1) {
+      weight_name <- numeric_cols
+    }
+  }
+
+  list(data = data, problem = NULL, score_name = weight_name)
 }
 
 # One pressure file becomes rgn_id, year, score, layer_id.
@@ -225,16 +318,26 @@ blank_cell <- function(x) {
 
 # One layers.csv row for each pressure file that was saved.
 pressure_registry_rows <- function(saved) {
+  is_weight <- if ("is_weight" %in% names(saved)) {
+    saved$is_weight
+  } else {
+    rep(FALSE, nrow(saved))
+  }
+  description <- rep(NA_character_, nrow(saved))
+  if ("description" %in% names(saved)) {
+    description <- as.character(saved$description)
+  }
+
   tibble(
     layer_id = saved$layer_id,
     layer_name = saved$layer_name,
-    layer_type = "pressure",
+    layer_type = if_else(is_weight, "weights", "pressure"),
     file_path = saved$file_path,
     file_name = saved$file_name,
     ingest_t.f = TRUE,
     name_data_fld = saved$name_data_fld,
-    units = "0-1",
-    description = NA_character_,
+    units = if_else(is_weight, NA_character_, "0-1"),
+    description = if_else(is_weight, description, NA_character_),
     status = saved$status,
     `other notes` = NA_character_
   )
