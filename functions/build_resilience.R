@@ -1,23 +1,28 @@
 # Sync resilience layers and build an overall resilience score.
 #
 # Resilience is shown on its own. It is not folded into status or pressures.
-# It measures social, ecological, and public-investment actions that can
-# reduce pressures on the Gulf across OHI goals.
+# It measures social, ecological, and institutional capacity (programs,
+# regulations, and investment) that can reduce pressures on the Gulf across
+# OHI goals.
 #
 # Catalog: resilience_files.csv (Google sheet or a local copy).
 # Each DONE row names a measured layer, its category, and where the file lives.
+# Rows with blank filename/filepath (e.g. IN PROGRESS) are left out.
 # associated_pressure is ignored for now.
 #
 # Categories in the output (like goals in scores.csv):
-#   social                   governance and justice, social stability
-#   ecological               biodiversity, education, and monitoring layers
-#   govt_actions_investment  program budgets / marine investment
-#   INDEX                    mean of the three category status scores
+#   social                          governance, social stability, stewardship
+#   ecological                      BD goal status / 100
+#   programs_regulations_investment program budgets (programs and LSP later)
+#   INDEX                           mean of the three category status scores
 #
 # For each region and year:
-#   1. Average the measured layers inside each category (missing layers left out).
-#   2. INDEX status is the mean of the three category scores (all three needed).
-#   3. region_0 is the mean of region_1 through region_9 for each category.
+#   1. Category status is the simple arithmetic mean of that category's
+#      measured components (equal weight). Missing component scores are left out.
+#   2. INDEX status is the simple arithmetic mean of the three category scores
+#      (all three needed).
+#   3. region_0 is the simple arithmetic mean of region_1 through region_9
+#      for each category.
 #   4. Trend is calc_trend() on each category's status series, including INDEX.
 #
 # Saved files:
@@ -45,6 +50,14 @@ resilience_layer_id <- function(short_name) {
     as.character() %>%
     str_trim() %>%
     str_replace_all("\\s+", "_")
+}
+
+# TRUE when the catalog row is BD status from scores.csv (ecological stability).
+is_bd_scores_layer <- function(filename, filepath) {
+  filename <- str_trim(as.character(filename))
+  filepath <- str_trim(as.character(filepath))
+  identical(filename, "scores.csv") &&
+    str_detect(filepath, "(^|/)ohi_goc_scores/?$")
 }
 
 # Local folder that matches the catalog filepath after "_resilience/".
@@ -94,12 +107,25 @@ read_resilience_catalog <- function(catalog) {
 }
 
 # Find one resilience csv: local _resilience first, then GitHub.
+# Ecological BD uses scores.csv inside ohi_goc_scores.
 find_resilience_file <- function(
     filepath,
     filename,
     resilience_root,
-    github_repo
+    github_repo,
+    scores_file = here::here("scores.csv")
 ) {
+  if (is_bd_scores_layer(filename, filepath)) {
+    if (file.exists(scores_file)) {
+      return(list(path = scores_file, source = "local", filename_used = "scores.csv"))
+    }
+    return(list(
+      path = scores_file,
+      source = "missing",
+      filename_used = "scores.csv"
+    ))
+  }
+  
   local_name <- resilience_filename_fallback(filename)
   local_dir <- resilience_local_dir(filepath, resilience_root)
   local_path <- file.path(local_dir, local_name)
@@ -114,11 +140,6 @@ find_resilience_file <- function(
   }
   
   github_name <- resilience_filename_fallback(filename)
-  github_path <- file.path(
-    github_repo,
-    str_replace(filepath, "^ohi_goc_prep/", ""),
-    github_name
-  )
   # filepath in the catalog already starts with ohi_goc_prep/_resilience/...
   # GitHub raw root is the repo, so keep filepath as stored when it includes ohi_goc_prep.
   if (str_detect(filepath, "^ohi_goc_prep/")) {
@@ -135,6 +156,63 @@ find_resilience_file <- function(
   }
   
   list(path = github_path, source = "github", filename_used = github_name)
+}
+
+# BD status from scores.csv, rescaled 0-100 -> 0-1 for resilience.
+# Only region_1 through region_9; region_0 is built later in build_resilience().
+read_bd_resilience_from_scores <- function(scores_path, layer_id) {
+  if (!file.exists(scores_path)) {
+    return(list(data = NULL, problem = "scores.csv was not found"))
+  }
+  
+  raw <- tryCatch(
+    {
+      data <- read_csv(scores_path, show_col_types = FALSE)
+      names(data) <- str_trim(names(data))
+      list(data = data, problem = NULL)
+    },
+    error = function(e) list(data = NULL, problem = "scores.csv could not be read")
+  )
+  if (!is.null(raw$problem)) {
+    return(raw)
+  }
+  
+  needed <- c("goal", "year", "region", "dimension", "score")
+  missing <- setdiff(needed, names(raw$data))
+  if (length(missing) > 0) {
+    return(list(
+      data = NULL,
+      problem = paste("scores.csv is missing columns:", paste(missing, collapse = ", "))
+    ))
+  }
+  
+  bd <- raw$data %>%
+    filter(
+      as.character(goal) == "BD",
+      as.character(dimension) == "status",
+      as.character(region) %in% goc_regions()
+    ) %>%
+    transmute(
+      rgn_id = standard_rgn_id(region),
+      year = as_year(year),
+      score = suppressWarnings(as.numeric(score)) / 100
+    ) %>%
+    filter(!is.na(rgn_id), rgn_id != "", !is.na(year))
+  
+  if (nrow(bd) == 0) {
+    return(list(data = NULL, problem = "no BD status rows in scores.csv"))
+  }
+  
+  gap <- region_year_problem(bd$rgn_id, bd$year)
+  if (!is.na(gap)) {
+    return(list(data = NULL, problem = gap))
+  }
+  
+  filled <- complete_region_years(bd) %>%
+    mutate(layer_id = layer_id) %>%
+    round_numbers()
+  
+  list(data = filled, problem = NULL)
 }
 
 # Turn one resilience table into rgn_id, year, score.
@@ -219,7 +297,8 @@ sync_resilience <- function(
     resilience_root = here::here("..", "_resilience"),
     layers_dir = here::here("resilience_layers"),
     scenario_year = NULL,
-    github_repo = "https://raw.githubusercontent.com/OHI-GOC/ohi_goc_prep/gh-pages"
+    github_repo = "https://raw.githubusercontent.com/OHI-GOC/ohi_goc_prep/gh-pages",
+    scores_file = here::here("scores.csv")
 ) {
   if (is.null(scenario_year)) {
     scenario_year <- get0("scenario_year", envir = parent.frame(), inherits = TRUE)
@@ -274,9 +353,50 @@ sync_resilience <- function(
   
   for (i in seq_len(nrow(catalog))) {
     row <- catalog[i, ]
+    
+    if (is_bd_scores_layer(row$filename, row$filepath)) {
+      standardized <- read_bd_resilience_from_scores(scores_file, row$layer_id)
+      if (!is.null(standardized$problem)) {
+        problems <- bind_rows(
+          problems,
+          tibble(
+            layer_id = row$layer_id,
+            short_name = row$short_name,
+            category = row$category,
+            filename = row$filename,
+            filepath = row$filepath,
+            path = scores_file,
+            problem = standardized$problem
+          )
+        )
+        next
+      }
+      destination <- file.path(layers_dir, paste0(row$layer_id, ".csv"))
+      write_csv(standardized$data, destination)
+      copied <- c(copied, paste0(row$layer_id, ".csv"))
+      next
+    }
+    
     found <- find_resilience_file(
-      row$filepath, row$filename, resilience_root, github_repo
+      row$filepath, row$filename, resilience_root, github_repo,
+      scores_file = scores_file
     )
+    
+    if (identical(found$source, "missing")) {
+      problems <- bind_rows(
+        problems,
+        tibble(
+          layer_id = row$layer_id,
+          short_name = row$short_name,
+          category = row$category,
+          filename = found$filename_used,
+          filepath = row$filepath,
+          path = found$path,
+          problem = "file was not found"
+        )
+      )
+      next
+    }
     
     if (identical(found$source, "local")) {
       raw <- tryCatch(
@@ -343,7 +463,8 @@ sync_resilience <- function(
   problems
 }
 
-# Mean of available values. All missing gives NA.
+# Simple arithmetic mean of available values. All missing gives NA.
+# Used for components within a category and for region_0 across regions.
 resilience_mean <- function(values) {
   values <- values[!is.na(values)]
   if (length(values) == 0) {
@@ -352,13 +473,13 @@ resilience_mean <- function(values) {
   mean(values)
 }
 
-# Overall status needs all three category scores.
-# Written so mutate() can pass whole columns at once.
-resilience_overall <- function(social, ecological, investment) {
+# INDEX status: simple arithmetic mean of the three category scores.
+# All three must be present. Written so mutate() can pass whole columns at once.
+resilience_overall <- function(social, ecological, programs_regulations_investment) {
   ifelse(
-    is.na(social) | is.na(ecological) | is.na(investment),
+    is.na(social) | is.na(ecological) | is.na(programs_regulations_investment),
     NA_real_,
-    (social + ecological + investment) / 3
+    (social + ecological + programs_regulations_investment) / 3
   )
 }
 
@@ -376,7 +497,7 @@ build_resilience <- function(
   }
   
   catalog <- read_resilience_catalog(read_csv(catalog_file, show_col_types = FALSE))
-  categories <- c("social", "ecological", "govt_actions_investment")
+  categories <- c("social", "ecological", "programs_regulations_investment")
   regions <- goc_regions()
   scenario_years <- seq(start_scenario_year, scenario_year)
   
@@ -444,7 +565,7 @@ build_resilience <- function(
   
   index_status <- category_wide %>%
     mutate(
-      score = resilience_overall(social, ecological, govt_actions_investment)
+      score = resilience_overall(social, ecological, programs_regulations_investment)
     ) %>%
     transmute(
       category = "INDEX",
