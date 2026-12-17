@@ -4,8 +4,6 @@ output:
   html_document:
     toc: true
     toc_float: true
-editor_options: 
-  chunk_output_type: console
 ---
 
 This document builds figures from `resilience_scores.csv` written by `update_scores.Rmd` (`sync_resilience()` → `describe_resilience()` → `build_resilience()`). Resilience is shown on its own: it is not folded into goal status or pressures. Run the resilience chunks in `update_scores.Rmd` first, then knit this file. PNGs are saved in `figures/resilience/`.
@@ -272,7 +270,7 @@ res_heat_plot <- ggplot(res_heat, aes(x = region_label, y = category_label)) +
   labs(
     x = NULL, y = NULL,
     title = paste0("Resilience status by category and region (", res_heat_year, ")"),
-    caption = ""
+    caption = "Grey tiles have no score for that year. The Gulf column is region_0."
   ) +
   pub_theme() +
   theme(panel.grid = element_blank(), panel.border = element_blank())
@@ -316,7 +314,7 @@ res_bar_plot
 
 # Latest-year trends
 
-Trend for each category in the same year as the heatmap. Values are yearly percent change of that category's status series.
+Trend for each category in the same year as the heatmap. Social, programs/regulations/investment, and INDEX use yearly percent change of that category's status series. Ecological uses BD trend from `scores.csv` as-is.
 
 ```{r trend-latest}
 res_trend_latest <- res_trend %>%
@@ -346,7 +344,7 @@ res_trend_heat <- ggplot(res_trend_latest, aes(x = region_label, y = category_la
   labs(
     x = NULL, y = NULL,
     title = paste0("Resilience trend by category and region (", res_heat_year, ")"),
-    caption = "Trend is the yearly percent change of status over a five year window."
+    caption = "Social, programs/investment, and INDEX: yearly percent change of status over a five-year window. Ecological: BD trend from scores.csv. Colour scale clipped at \u00b120. Grey = no trend."
   ) +
   pub_theme() +
   theme(panel.grid = element_blank(), panel.border = element_blank())
@@ -354,6 +352,134 @@ res_trend_heat <- ggplot(res_trend_latest, aes(x = region_label, y = category_la
 res_trend_path <- file.path(fig_dir, "resilience_trend_heatmap.png")
 ggsave(res_trend_path, res_trend_heat, width = 9, height = 4.2, dpi = 300, bg = "white")
 res_trend_heat
+```
+
+# Observed trend matrix (regions on top)
+
+Same year as the trend heatmap above, laid out like the pressure-trend matrix: nine regions plus a Mean column, three categories plus a Mean-of-categories row. Region names sit above the columns. Blue is a positive (improving) resilience trend; red is negative.
+
+```{r trend-matrix}
+res_trend_cats <- c("social", "ecological", "programs_regulations_investment")
+res_trend_cat_labels <- c(
+  social = "Social",
+  ecological = "Ecological",
+  programs_regulations_investment = "Programs, regulations & investment",
+  mean_categories = "Mean of categories"
+)
+
+res_trend_base <- res_trend %>%
+  filter(
+    year == res_heat_year,
+    category %in% res_trend_cats,
+    region %in% names(region_labels)
+  ) %>%
+  transmute(
+    category = category,
+    region = region,
+    region_label = unname(region_labels[region]),
+    score = score
+  )
+
+res_trend_region_mean <- res_trend_base %>%
+  group_by(category) %>%
+  summarise(score = mean(score, na.rm = TRUE), .groups = "drop") %>%
+  mutate(
+    score = if_else(is.nan(score), NA_real_, score),
+    region = "mean",
+    region_label = "Mean"
+  )
+
+res_trend_cat_mean <- res_trend_base %>%
+  group_by(region, region_label) %>%
+  summarise(score = mean(score, na.rm = TRUE), .groups = "drop") %>%
+  mutate(
+    score = if_else(is.nan(score), NA_real_, score),
+    category = "mean_categories"
+  )
+
+res_trend_grand_mean <- res_trend_cat_mean %>%
+  summarise(score = mean(score, na.rm = TRUE), .groups = "drop") %>%
+  mutate(
+    score = if_else(is.nan(score), NA_real_, score),
+    category = "mean_categories",
+    region = "mean",
+    region_label = "Mean"
+  )
+
+res_trend_matrix <- bind_rows(
+  res_trend_base,
+  res_trend_region_mean,
+  res_trend_cat_mean,
+  res_trend_grand_mean
+) %>%
+  mutate(
+    region_label = factor(
+      region_label,
+      levels = c(unname(region_labels), "Mean")
+    ),
+    category_label = factor(
+      unname(res_trend_cat_labels[category]),
+      levels = rev(unname(res_trend_cat_labels))
+    ),
+    tile_label = if_else(
+      is.na(score),
+      "",
+      sprintf("%+.2f", score)
+    )
+  )
+
+res_trend_matrix_abs_max <- max(abs(res_trend_matrix$score), na.rm = TRUE)
+res_trend_matrix_limit <- if (is.finite(res_trend_matrix_abs_max) && res_trend_matrix_abs_max > 0) {
+  max(5, ceiling(res_trend_matrix_abs_max / 5) * 5)
+} else {
+  5
+}
+
+res_trend_matrix_plot <- ggplot(res_trend_matrix, aes(x = region_label, y = category_label)) +
+  geom_tile(aes(fill = score), color = "white", linewidth = 0.8) +
+  geom_text(aes(label = tile_label), size = 3.1, family = fig_font, color = "grey15") +
+  geom_vline(xintercept = 9.5, color = "grey40", linewidth = 0.55) +
+  geom_hline(yintercept = 1.5, color = "grey40", linewidth = 0.55) +
+  scale_fill_gradient2(
+    low = "#B2182B", mid = "#F7F7F7", high = "#2166AC", midpoint = 0,
+    limits = c(-res_trend_matrix_limit, res_trend_matrix_limit),
+    breaks = c(-res_trend_matrix_limit, 0, res_trend_matrix_limit),
+    labels = function(x) sprintf("%+g", x),
+    oob = squish,
+    na.value = "grey90",
+    name = "Change per year"
+  ) +
+  scale_x_discrete(position = "top", guide = guide_axis(angle = 40)) +
+  labs(
+    x = NULL, y = NULL,
+    title = paste0(
+      "Observed trend in resilience across categories and regions (",
+      res_heat_year, ")"
+    ),
+    caption = paste0(
+      "Social and programs/investment: yearly percent change of status over a five-year window. ",
+      "Ecological: BD trend from scores.csv. ",
+      "Mean column = mean of nine regions; Mean of categories = mean of the three category trends. ",
+      "Blue = improving resilience. Colour scale clipped at \u00b1", res_trend_matrix_limit, ". Grey = no trend."
+    )
+  ) +
+  pub_theme(base_size = 11) +
+  theme(
+    panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.text.x.top = element_text(hjust = 0, vjust = 0.5, size = 9),
+    axis.text.y = element_text(size = 10),
+    legend.position = "bottom",
+    legend.key.width = grid::unit(1.6, "cm"),
+    legend.key.height = grid::unit(0.35, "cm"),
+    plot.title = element_text(face = "bold", size = 13, color = "#1F4E79"),
+    plot.caption = element_text(size = 8, hjust = 0, lineheight = 1.15)
+  ) +
+  guides(fill = guide_colorbar(title.position = "top", title.hjust = 0.5))
+
+res_trend_matrix_path <- file.path(fig_dir, "resilience_trend_matrix.png")
+ggsave(res_trend_matrix_path, res_trend_matrix_plot, width = 11, height = 5.2, dpi = 300, bg = "white")
+res_trend_matrix_plot
 ```
 
 # Output files
@@ -366,7 +492,8 @@ tibble(
     "figures/resilience/resilience_categories_by_region.png",
     "figures/resilience/resilience_status_heatmap.png",
     "figures/resilience/resilience_status_bars.png",
-    "figures/resilience/resilience_trend_heatmap.png"
+    "figures/resilience/resilience_trend_heatmap.png",
+    "figures/resilience/resilience_trend_matrix.png"
   ),
   written = c(
     file.exists(res_line_index_path),
@@ -374,7 +501,8 @@ tibble(
     file.exists(res_line_facets_path),
     file.exists(res_heat_path),
     file.exists(res_bar_path),
-    file.exists(res_trend_path)
+    file.exists(res_trend_path),
+    file.exists(res_trend_matrix_path)
   ),
   description = c(
     "INDEX resilience status over time by region, with Gulf average",
@@ -382,7 +510,8 @@ tibble(
     "Status over time faceted by category, coloured by region",
     paste0("Category-by-region status heatmap for ", res_heat_year),
     paste0("Grouped status bars by region for ", res_heat_year),
-    paste0("Category-by-region trend heatmap for ", res_heat_year)
+    paste0("Category-by-region trend heatmap for ", res_heat_year),
+    paste0("Observed resilience trend matrix (regions on top) for ", res_heat_year)
   )
 )
 ```

@@ -6,7 +6,7 @@ output:
     toc_float: true
 ---
 
-This document builds publishable figures from the latest `scores.csv` written by `update_scores.Rmd`. Run that document first, then knit this one. Combined figures are saved in `figures/`. Separate map and sparkline PNGs for Canva assembly are saved in `figures/use_for_canva/`. Per-goal **map + sparkline** composites (Canva-style) are saved in `figures/map_spark/`. A Gulf of California **globe locator** is saved as `figures/goc_globe_locator.png` (needs `rnaturalearth` + `rnaturalearthdata`).
+This document builds publishable figures from the latest `scores.csv` written by `update_scores.Rmd`. Run that document first, then knit this one. Combined figures are saved in `figures/`. Separate map and sparkline PNGs for Canva assembly are saved in `figures/use_for_canva/`. Per-goal **map + sparkline** composites (Canva-style) are saved in `figures/map_spark/`. Standalone Figure 5 Gulf-only map PNGs (status, status trend, pressure, and pressure trend, title-only for Canva cropping) are saved in `figures/fig5_maps_2025/`. A Gulf of California **globe locator** is saved as `figures/goc_globe_locator.png` (needs `rnaturalearth` + `rnaturalearthdata`). Resilience figures live in `make_resilience_figures.Rmd` and save under `figures/resilience/`.
 
 # Setup
 
@@ -1718,7 +1718,7 @@ if (!has_shapefile) {
     title_size = 1,
     show_legend = FALSE,
     title = NULL,
-    border_color = "black",     # dark blue region outlines
+    border_color = "#0A2A66",     # dark blue region outlines
     border_width = 0.35,
     land_fill = "white",          # states filled white
     land_border_color = "grey55", # grey state outlines
@@ -1894,6 +1894,596 @@ if (nrow(cluster_bar_files) > 0 && file.exists(here(cluster_bar_files$file[[1]])
 }
 ```
 
+# Trend significance
+
+`write_trend_significance()` in `update_scores.Rmd` saves `trend_significance.csv`. Each trend is the slope of a line fit to the status scores in a window of up to five years. `p_val` is the two-sided p-value of that slope, and `significant` is `y` when `p_val` is 0.05 or smaller. Run `update_scores.Rmd` first so the file matches `scores.csv`.
+
+The trend for `scenario_year` already uses the most recent five years, so the tables and heatmap use only the `scenario_year` rows. Biodiversity (`BD`) and habitat services (`HS`) for `region_1` through `region_9` take their trend from habitat layers. They have no p-value, so they are marked "Not tested" and are not counted as "not significant". The `region_0` rows are fit from the Gulf-average status scores, so they are tested.
+
+A significant slope is not the same as a large one, and each test has only a few points. With about 70 tests at 0.05, a few `y` values are expected by chance. Treat them as a guide to where to look.
+
+```{r trend-significance-prep}
+sig <- read_csv(here("trend_significance.csv"), show_col_types = FALSE)
+
+sig_goals <- c("INDEX", index_goals)
+sig_window <- paste0(scenario_year - spark_trend_years + 1, "\u2013", scenario_year)
+
+# One row per goal and region for the scenario year.
+sig_now <- sig %>%
+  filter(year == scenario_year, goal %in% sig_goals) %>%
+  mutate(
+    region_label = if_else(
+      region == "region_0",
+      "Gulf of California",
+      unname(region_labels[region])
+    ),
+    test_result = case_when(
+      is.na(score)       ~ "No trend",
+      is.na(p_val)       ~ "Not tested",
+      significant == "y" ~ "Significant",
+      TRUE               ~ "Not significant"
+    )
+  )
+```
+
+## Summary by goal
+
+For each goal, how many of the nine regions have a significant trend in `scenario_year`, how many are decreases and how many are increases, and the Gulf-average (`region_0`) result.
+
+```{r trend-significance-summary}
+sig_goal_summary <- sig_now %>%
+  filter(region %in% names(region_labels)) %>%
+  group_by(goal) %>%
+  summarise(
+    n_tested = sum(!is.na(p_val)),
+    n_significant = sum(significant == "y", na.rm = TRUE),
+    n_down = sum(significant == "y" & score < 0, na.rm = TRUE),
+    n_up = sum(significant == "y" & score > 0, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  left_join(
+    sig_now %>%
+      filter(region == "region_0") %>%
+      transmute(
+        goal,
+        gulf_trend = score,
+        gulf_p_val = round(p_val, 3),
+        gulf_significant = significant
+      ),
+    by = "goal"
+  ) %>%
+  mutate(goal_name = unname(goal_display_names[goal]), .after = goal) %>%
+  arrange(match(goal, sig_goals))
+
+sig_goal_summary
+```
+
+## Heatmap by goal and region
+
+Colour is the trend in percent per year. A black outline marks a trend with `p_val` of 0.05 or smaller. A dagger marks a trend that was not tested.
+
+```{r trend-significance-heatmap}
+sig_region_levels <- c(unname(region_labels), "Gulf of California")
+
+sig_heat <- sig_now %>%
+  mutate(
+    region_label = factor(region_label, levels = sig_region_levels),
+    goal_name = factor(
+      unname(goal_display_names[goal]),
+      levels = rev(unname(goal_display_names[sig_goals]))
+    ),
+    tile_label = case_when(
+      is.na(score) ~ "",
+      test_result == "Not tested" ~ paste0(formatC(score, format = "f", digits = 1), "\u2020"),
+      TRUE ~ formatC(score, format = "f", digits = 1)
+    )
+  )
+
+sig_heat_plot <- ggplot(sig_heat, aes(x = region_label, y = goal_name)) +
+  geom_tile(aes(fill = score), color = "white", linewidth = 0.6) +
+  geom_tile(
+    data = filter(sig_heat, test_result == "Significant"),
+    fill = NA, color = "black", linewidth = 1
+  ) +
+  geom_text(aes(label = tile_label), size = 2.8, family = fig_font) +
+  # Separate the nine regions from the Gulf average.
+  geom_vline(xintercept = 9.5, color = "grey35", linewidth = 0.6) +
+  scale_fill_gradient2(
+    low = "#B2182B", mid = "#F7F7F7", high = "#2166AC", midpoint = 0,
+    limits = c(-10, 10), oob = squish, na.value = "grey90",
+    name = "Trend\n(% per year)"
+  ) +
+  scale_x_discrete(guide = guide_axis(angle = 45)) +
+  labs(
+    x = NULL, y = NULL,
+    title = paste0("Where recent trends are statistically distinguishable from zero (", sig_window, ")"),
+    caption = "Black outline: slope p \u2264 0.05. \u2020 Not tested (trend comes from habitat layers). Colour scale clipped at \u00b110."
+  ) +
+  pub_theme() +
+  theme(panel.grid = element_blank(), panel.border = element_blank())
+
+dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+sig_heat_path <- file.path(fig_dir, "trend_significance_heatmap.png")
+ggsave(sig_heat_path, sig_heat_plot, width = 9, height = 5, dpi = 300, bg = "white")
+
+sig_heat_plot
+```
+
+## Significant trends by window end year
+
+Counts the goal and region trends that are significant for each window ending in the last five years. `INDEX` is left out because it is calculated from the goals. The windows overlap, so the years are not independent evidence.
+
+```{r trend-significance-by-year}
+sig_recent_years <- seq(scenario_year - spark_trend_years + 1, scenario_year)
+
+sig_by_year <- sig %>%
+  filter(
+    year %in% sig_recent_years,
+    region %in% names(region_labels),
+    goal %in% index_goals,
+    !is.na(p_val)
+  ) %>%
+  mutate(
+    result = case_when(
+      significant == "y" & score < 0 ~ "Significant decrease",
+      significant == "y" & score > 0 ~ "Significant increase",
+      TRUE ~ "Not significant"
+    )
+  ) %>%
+  count(year, result) %>%
+  mutate(
+    result = factor(
+      result,
+      levels = c("Significant decrease", "Not significant", "Significant increase")
+    )
+  )
+
+sig_year_plot <- ggplot(sig_by_year, aes(x = factor(year), y = n, fill = result)) +
+  geom_col(width = 0.7) +
+  scale_fill_manual(
+    values = c(
+      "Significant decrease" = "#B2182B",
+      "Not significant" = "grey80",
+      "Significant increase" = "#2166AC"
+    ),
+    name = NULL
+  ) +
+  labs(
+    x = "Last year of the trend window",
+    y = "Goal \u00d7 region trends tested",
+    caption = "Windows overlap, so years are not independent."
+  ) +
+  pub_theme()
+
+sig_year_path <- file.path(fig_dir, "trend_significance_by_year.png")
+ggsave(sig_year_path, sig_year_plot, width = 6, height = 4, dpi = 300, bg = "white")
+
+sig_year_plot
+```
+
+# Figure 5 Gulf-only maps for 2025 (Canva exports)
+
+Writes individual, Gulf-only (no state polygons) PNGs into `figures/fig5_maps_2025/` for Canva assembly:
+
+- `status_<GOAL>.png` — `scenario_year` current status (0–100, shifted OHI RdYlBu via `score_fill()`; `INDEX` + 9 goals)
+- `trend_<GOAL>.png` — `scenario_year` status trend in %/yr (`RdBu`, red = negative, pure white = 0, blue = positive, clipped at ±10%/yr; `INDEX` + 9 goals)
+- `pressure_<GOAL>.png` — `scenario_year` pressure score scaled 0–100 (reversed OHI RdYlBu, blue = 0 low pressure, red = 100 high pressure; `INDEX` + 9 goals)
+- `pressure_trend_<GOAL>.png` — linear slope of the 0–1 pressure score over the recent 5-year window (`2021–2025`, matching `pressure_explore/pressure_scores.R`: reversed `RdBu`, blue = falling pressure, pure white = 0, red = rising pressure, shared symmetric limit rounded up to the nearest `0.005`; `INDEX` + 9 goals)
+- `legend_status.png`, `legend_pressure.png`, `legend_trend.png`, `legend_pressure_trend.png` — standalone horizontal legend strips for Canva
+
+Each map PNG contains only the marine polygons and a two-line title (no legend, subtitle, caption, or numeric labels) with extra padding below the title so it can be cropped cleanly in Canva. All map PNGs share identical pixel dimensions and alignment.
+
+Pressure values are read from `scores.csv` (`dimension == "pressure"`) if present; otherwise they are read from the goal-level summary rows in `pressures.csv` (`category == "score"`, `pressure == "mean"`, blank `subgoal` and `sector`). If `INDEX` is not yet stored in that pressure table, it is calculated here for plotting as the equal-weight mean of the nine goals (per region and year, ignoring `NA`s, matching `scores_index()`), and its 5-year linear trend is fitted to that series.
+
+```{r fig5-maps-2025}
+fig5_dir <- here("figures", "fig5_maps_2025")
+fig5_goals <- c("INDEX", goal_map_order)
+fig5_pressure_goals <- fig5_goals
+fig5_trend_limit <- 10 # %/yr, matches trend_significance_heatmap
+fig5_trend_years <- seq(scenario_year - spark_trend_years + 1, scenario_year)
+
+# ColorBrewer RdBu 11-color ramp (same family as pressure_explore/pressure_scores.R)
+# with the center stop set to pure white so 0 maps to #FFFFFF.
+fig5_rdbu_colours <- c(
+  "#67001F", "#B2182B", "#D6604D", "#F4A582", "#FDDBC7",
+  "#FFFFFF",
+  "#D1E5F0", "#92C5DE", "#4393C3", "#2166AC", "#053061"
+)
+
+# Exact mirror of score_fill() (0 = dark blue, 25 = yellow, 50 = orange, 100 = dark red).
+fig5_pressure_colours <- rev(score_colours)
+fig5_pressure_values <- 1 - rev(score_values)
+
+fig5_pressure_fill <- function(legend_title = "Pressure\n(0-100)") {
+  scale_fill_gradientn(
+    colours = fig5_pressure_colours,
+    values = fig5_pressure_values,
+    limits = c(0, 100),
+    breaks = c(0, 25, 50, 75, 100),
+    oob = squish,
+    name = legend_title,
+    na.value = "grey90"
+  )
+}
+
+fig5_fit_slope <- function(year, score) {
+  ok <- !is.na(score)
+  if (sum(ok) < 2) {
+    return(NA_real_)
+  }
+  unname(coef(lm(score ~ year, data = data.frame(year = year[ok], score = score[ok])))[["year"]])
+}
+
+fig5_load_pressure <- function(scores_tbl, target_goals, target_regions) {
+  from_scores <- scores_tbl %>%
+    filter(
+      dimension == "pressure",
+      goal %in% target_goals,
+      region %in% target_regions
+    ) %>%
+    transmute(
+      goal = as.character(goal),
+      region = as.character(region),
+      year = as.integer(year),
+      score = as.numeric(score)
+    )
+
+  if (nrow(from_scores) > 0) {
+    return(list(data = from_scores, source = "scores.csv"))
+  }
+
+  pressures_path <- here("pressures.csv")
+  if (!file.exists(pressures_path)) {
+    return(list(data = tibble(), source = NA_character_))
+  }
+
+  from_pressures <- read_csv(
+    pressures_path,
+    col_types = cols(
+      rgn_id = col_character(),
+      goal = col_character(),
+      subgoal = col_character(),
+      sector = col_character(),
+      year = col_integer(),
+      category = col_character(),
+      pressure = col_character(),
+      score = col_double()
+    )
+  ) %>%
+    filter(
+      category == "score",
+      pressure == "mean",
+      is.na(subgoal) | subgoal == "",
+      is.na(sector) | sector == "",
+      goal %in% target_goals,
+      rgn_id %in% target_regions
+    ) %>%
+    transmute(goal, region = rgn_id, year, score)
+
+  list(data = from_pressures, source = "pressures.csv")
+}
+
+fig5_status_2025 <- scores %>%
+  filter(
+    dimension == "status",
+    year == scenario_year,
+    goal %in% fig5_goals,
+    region %in% names(region_labels)
+  ) %>%
+  transmute(goal, region_key = tolower(region), value = as.numeric(score))
+
+fig5_trend_2025 <- scores %>%
+  filter(
+    dimension == "trend",
+    year == scenario_year,
+    goal %in% fig5_goals,
+    region %in% names(region_labels)
+  ) %>%
+  transmute(goal, region_key = tolower(region), value = as.numeric(score))
+
+fig5_pressure_loaded <- fig5_load_pressure(
+  scores,
+  fig5_pressure_goals,
+  names(region_labels)
+)
+fig5_has_pressure <- nrow(fig5_pressure_loaded$data) > 0
+
+if (fig5_has_pressure) {
+  fig5_pressure_max <- max(abs(fig5_pressure_loaded$data$score), na.rm = TRUE)
+  fig5_pressure_scale_to_01 <- if (is.finite(fig5_pressure_max) && fig5_pressure_max > 1) 1 / 100 else 1
+
+  fig5_pressure_series <- fig5_pressure_loaded$data %>%
+    mutate(score_01 = score * fig5_pressure_scale_to_01)
+
+  fig5_index_pressure_computed <- !("INDEX" %in% fig5_pressure_series$goal)
+  if (fig5_index_pressure_computed) {
+    fig5_pressure_index <- fig5_pressure_series %>%
+      filter(goal %in% goal_map_order) %>%
+      group_by(region, year) %>%
+      summarise(
+        score_01 = if (all(is.na(score_01))) NA_real_ else mean(score_01, na.rm = TRUE),
+        .groups = "drop"
+      ) %>%
+      mutate(goal = "INDEX", score = score_01 / fig5_pressure_scale_to_01)
+    fig5_pressure_series <- bind_rows(fig5_pressure_series, fig5_pressure_index)
+  }
+
+  fig5_pressure_2025 <- fig5_pressure_series %>%
+    filter(year == scenario_year) %>%
+    transmute(goal, region_key = tolower(region), value = score_01 * 100)
+
+  fig5_pressure_trend_2025 <- fig5_pressure_series %>%
+    filter(year %in% fig5_trend_years) %>%
+    group_by(goal, region) %>%
+    summarise(
+      value = fig5_fit_slope(year, score_01),
+      .groups = "drop"
+    ) %>%
+    transmute(goal, region_key = tolower(region), value)
+
+  fig5_pressure_slope_limit <- max(abs(fig5_pressure_trend_2025$value), na.rm = TRUE)
+  fig5_pressure_slope_limit <- ceiling(fig5_pressure_slope_limit * 200) / 200
+} else {
+  message(
+    "Figure 5: no pressure scores found in scores.csv or pressures.csv; ",
+    "skipping pressure and pressure trend maps."
+  )
+  fig5_pressure_2025 <- tibble()
+  fig5_pressure_trend_2025 <- tibble()
+  fig5_pressure_slope_limit <- NA_real_
+}
+
+fig5_files <- NULL
+
+if (!exists("has_shapefile")) {
+  has_shapefile <- file.exists(shp_path)
+}
+if (has_shapefile && (!exists("marine") || !exists("marine_bbox") || !exists("regions"))) {
+  regions <- st_read(shp_path, quiet = TRUE) %>%
+    st_make_valid() %>%
+    mutate(
+      rgn_id = trimws(as.character(rgn_id)),
+      location = trimws(as.character(location)),
+      region_key = tolower(rgn_id)
+    )
+  marine <- regions %>% filter(location == "marine")
+  marine_bbox <- st_bbox(marine)
+}
+
+if (!has_shapefile) {
+  message("Skipping Figure 5 maps: shapefile not found at ", shp_path)
+} else {
+  dir.create(fig5_dir, showWarnings = FALSE, recursive = TRUE)
+
+  fig5_pad <- 0.04
+  fig5_xspan <- diff(as.numeric(marine_bbox[c("xmin", "xmax")]))
+  fig5_yspan <- diff(as.numeric(marine_bbox[c("ymin", "ymax")]))
+  fig5_xpad <- fig5_xspan * fig5_pad
+  fig5_ypad <- fig5_yspan * fig5_pad
+
+  fig5_aspect <- if (isTRUE(sf::st_is_longlat(regions))) {
+    mid_lat <- mean(as.numeric(marine_bbox[c("ymin", "ymax")]))
+    (fig5_yspan + 2 * fig5_ypad) / ((fig5_xspan + 2 * fig5_xpad) * cos(mid_lat * pi / 180))
+  } else {
+    (fig5_yspan + 2 * fig5_ypad) / (fig5_xspan + 2 * fig5_xpad)
+  }
+  fig5_width <- 4.5
+  fig5_height <- fig5_width * fig5_aspect + 0.7
+
+  fig5_signed_labels <- function(digits = 0) {
+    fmt <- paste0("%+.", digits, "f")
+    function(x) {
+      ifelse(abs(x) < 1e-12, "0", sprintf(fmt, x))
+    }
+  }
+
+  fig5_status_trend_fill <- scale_fill_gradientn(
+    colours = fig5_rdbu_colours,
+    limits = c(-fig5_trend_limit, fig5_trend_limit),
+    breaks = seq(-fig5_trend_limit, fig5_trend_limit, by = 5),
+    labels = fig5_signed_labels(0),
+    oob = squish,
+    na.value = "grey90"
+  )
+
+  make_fig5_map <- function(values_df, fill_scale, title_text) {
+    map_df <- marine %>%
+      left_join(values_df %>% select(region_key, value), by = "region_key")
+
+    ggplot() +
+      geom_sf(
+        data = map_df,
+        aes(fill = value),
+        color = "grey30",
+        linewidth = 0.30
+      ) +
+      fill_scale +
+      coord_sf(
+        xlim = c(marine_bbox["xmin"] - fig5_xpad, marine_bbox["xmax"] + fig5_xpad),
+        ylim = c(marine_bbox["ymin"] - fig5_ypad, marine_bbox["ymax"] + fig5_ypad),
+        expand = FALSE
+      ) +
+      labs(title = title_text) +
+      theme_void(base_size = 10, base_family = fig_font) +
+      theme(
+        text = element_text(family = fig_font),
+        legend.position = "none",
+        plot.background = element_rect(fill = "white", color = NA),
+        panel.background = element_rect(fill = "white", color = NA),
+        plot.title = element_text(
+          size = 11,
+          face = "bold",
+          hjust = 0.5,
+          lineheight = 1.15,
+          color = "grey15",
+          family = fig_font,
+          margin = margin(t = 6, b = 14)
+        ),
+        plot.margin = margin(6, 8, 8, 8)
+      )
+  }
+
+  make_fig5_legend <- function(colours, values = NULL, limits, breaks, labels = waiver(), x_label) {
+    df <- data.frame(x = seq(limits[1], limits[2], length.out = 300), y = 1)
+    ggplot(df, aes(x = x, y = y, fill = x)) +
+      geom_raster(interpolate = TRUE) +
+      scale_fill_gradientn(
+        colours = colours,
+        values = values,
+        limits = limits,
+        oob = squish,
+        guide = "none"
+      ) +
+      scale_x_continuous(breaks = breaks, labels = labels, expand = c(0, 0)) +
+      scale_y_continuous(expand = c(0, 0)) +
+      labs(x = x_label, y = NULL) +
+      theme_minimal(base_size = 11, base_family = fig_font) +
+      theme(
+        text = element_text(family = fig_font),
+        panel.grid = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        axis.title.x = element_text(size = 11, face = "bold", margin = margin(t = 6)),
+        plot.background = element_rect(fill = "white", color = NA),
+        plot.margin = margin(6, 14, 6, 14)
+      )
+  }
+
+  fig5_records <- list()
+  save_fig5_map <- function(goal_code, metric, values_df, fill_scale, metric_label) {
+    fname <- paste0(metric, "_", goal_code, ".png")
+    out_path <- file.path(fig5_dir, fname)
+    title_text <- paste0(
+      display_name(goal_code), " (", goal_code, ")\n",
+      metric_label
+    )
+    p <- make_fig5_map(values_df, fill_scale, title_text)
+    ggsave(out_path, p, width = fig5_width, height = fig5_height, dpi = 300, bg = "white")
+    tibble(
+      goal = goal_code,
+      metric = metric,
+      file = paste0("figures/fig5_maps_2025/", fname)
+    )
+  }
+
+  for (g in fig5_goals) {
+    fig5_records[[length(fig5_records) + 1]] <- save_fig5_map(
+      g,
+      "status",
+      fig5_status_2025 %>% filter(goal == g),
+      score_fill(),
+      paste0("Current status (", scenario_year, ")")
+    )
+    fig5_records[[length(fig5_records) + 1]] <- save_fig5_map(
+      g,
+      "trend",
+      fig5_trend_2025 %>% filter(goal == g),
+      fig5_status_trend_fill,
+      paste0("Status trend (", scenario_year, ")")
+    )
+  }
+
+  ggsave(
+    file.path(fig5_dir, "legend_status.png"),
+    make_fig5_legend(
+      colours = score_colours,
+      values = score_values,
+      limits = c(0, 100),
+      breaks = c(0, 25, 50, 75, 100),
+      x_label = "Current status score (0 = low, 100 = high)"
+    ),
+    width = 6, height = 1.1, dpi = 300, bg = "white"
+  )
+  ggsave(
+    file.path(fig5_dir, "legend_trend.png"),
+    make_fig5_legend(
+      colours = fig5_rdbu_colours,
+      limits = c(-fig5_trend_limit, fig5_trend_limit),
+      breaks = seq(-fig5_trend_limit, fig5_trend_limit, by = 5),
+      labels = fig5_signed_labels(0),
+      x_label = "Status trend (%/yr; clipped at \u00b110)"
+    ),
+    width = 6, height = 1.1, dpi = 300, bg = "white"
+  )
+
+  if (fig5_has_pressure) {
+    fig5_pressure_trend_breaks <- seq(
+      -fig5_pressure_slope_limit,
+      fig5_pressure_slope_limit,
+      length.out = 5
+    )
+    fig5_pressure_trend_fill <- scale_fill_gradientn(
+      colours = rev(fig5_rdbu_colours),
+      limits = c(-fig5_pressure_slope_limit, fig5_pressure_slope_limit),
+      breaks = fig5_pressure_trend_breaks,
+      labels = fig5_signed_labels(3),
+      oob = squish,
+      na.value = "grey90"
+    )
+    fig5_window_label <- paste0(min(fig5_trend_years), "\u2013", max(fig5_trend_years))
+
+    for (g in fig5_pressure_goals) {
+      fig5_records[[length(fig5_records) + 1]] <- save_fig5_map(
+        g,
+        "pressure",
+        fig5_pressure_2025 %>% filter(goal == g),
+        fig5_pressure_fill(),
+        paste0("Pressure score (", scenario_year, ")")
+      )
+      fig5_records[[length(fig5_records) + 1]] <- save_fig5_map(
+        g,
+        "pressure_trend",
+        fig5_pressure_trend_2025 %>% filter(goal == g),
+        fig5_pressure_trend_fill,
+        paste0("Pressure trend (", fig5_window_label, ")")
+      )
+    }
+
+    ggsave(
+      file.path(fig5_dir, "legend_pressure.png"),
+      make_fig5_legend(
+        colours = fig5_pressure_colours,
+        values = fig5_pressure_values,
+        limits = c(0, 100),
+        breaks = c(0, 25, 50, 75, 100),
+        x_label = "Pressure score (0 = low, 100 = high)"
+      ),
+      width = 6, height = 1.1, dpi = 300, bg = "white"
+    )
+    ggsave(
+      file.path(fig5_dir, "legend_pressure_trend.png"),
+      make_fig5_legend(
+        colours = rev(fig5_rdbu_colours),
+        limits = c(-fig5_pressure_slope_limit, fig5_pressure_slope_limit),
+        breaks = fig5_pressure_trend_breaks,
+        labels = fig5_signed_labels(3),
+        x_label = paste0("Pressure trend (change/yr, 0\u20131 scale, ", fig5_window_label, ")")
+      ),
+      width = 6, height = 1.1, dpi = 300, bg = "white"
+    )
+
+    message(
+      "Figure 5: read pressure from ", fig5_pressure_loaded$source,
+      if (isTRUE(fig5_index_pressure_computed)) " (INDEX computed as equal mean of the 9 goals)" else "",
+      "; pressure trend slope limit = \u00b1", fig5_pressure_slope_limit, "."
+    )
+  }
+
+  fig5_files <- bind_rows(fig5_records)
+  fig5_files
+}
+```
+
+```{r fig5-maps-2025-show, echo=FALSE}
+if (!is.null(fig5_files) && nrow(fig5_files) > 0) {
+  sample_path <- here(fig5_files$file[[1]])
+  if (file.exists(sample_path)) {
+    knitr::include_graphics(sample_path)
+  }
+}
+```
+
 # Output files
 
 ```{r outputs}
@@ -1913,6 +2503,14 @@ canva_written <- if (has_shapefile && exists("canva_files")) {
 
 map_spark_written <- if (has_shapefile && !is.null(map_spark_files)) {
   all(file.exists(here(map_spark_files$file)))
+} else {
+  FALSE
+}
+
+fig5_written <- if (has_shapefile && !is.null(fig5_files) && nrow(fig5_files) > 0) {
+  all(file.exists(here(fig5_files$file))) &&
+    all(file.exists(file.path(fig5_dir, c("legend_status.png", "legend_trend.png")))) &&
+    (!fig5_has_pressure || all(file.exists(file.path(fig5_dir, c("legend_pressure.png", "legend_pressure_trend.png")))))
 } else {
   FALSE
 }
@@ -1937,11 +2535,14 @@ tibble(
     "figures/map_spark/map_spark_*.png",
     "figures/map_INDEX_white_states.png",
     "figures/cluster_figs/cluster_bar_region_*.png",
+    "figures/trend_significance_heatmap.png",
+    "figures/trend_significance_by_year.png",
     "figures/goc_globe_locator.png",
     "figures/use_for_canva/map_*.png + spark_*.png",
     "figures/use_for_canva/spark_*_arrow.png",
     "figures/use_for_canva/spark_INDEX_region_*.png",
-    "figures/use_for_canva/spark_INDEX_color_region_*.png"
+    "figures/use_for_canva/spark_INDEX_color_region_*.png",
+    "figures/fig5_maps_2025/*.png"
   ),
   written = c(
     file.exists(line_rgn_path),
@@ -1962,11 +2563,14 @@ tibble(
     map_spark_written,
     file.exists(map_index_white_path),
     all(file.exists(here(cluster_bar_files$file))),
+    file.exists(sig_heat_path),
+    file.exists(sig_year_path),
     file.exists(globe_path),
     canva_written,
     canva_written,
     canva_written,
-    canva_written
+    canva_written,
+    fig5_written
   ),
   description = c(
     "INDEX status by region (region_1-region_9)",
@@ -1987,11 +2591,14 @@ tibble(
     "Per-goal Canva-style map + faded sparkline composites",
     "INDEX map only (full states) with white states, grey state outlines, dark blue region outlines",
     "Per-region bar chart of cluster contributions to INDEX change (one PNG per region)",
+    "Goal-by-region heatmap of the scenario-year trend, with significant trends outlined",
+    "Count of significant decreases and increases by trend window end year",
     "Orthographic globe locator centered on the Gulf of California",
     "Per-goal map + square Gulf-average black sparkline PNGs for Canva",
     "Same sparklines with 2025 trend arrow beside the last point",
     "Per-region square black INDEX sparkline PNGs for Canva",
-    "Per-region square INDEX sparklines in each region's color"
+    "Per-region square INDEX sparklines in each region's color",
+    "Figure 5 Gulf-only (no states), title-only PNGs (status, trend, pressure, pressure trend) + legend strips for Canva"
   )
 )
 ```

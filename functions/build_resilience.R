@@ -12,7 +12,7 @@
 #
 # Categories in the output (like goals in scores.csv):
 #   social                          governance, social stability, stewardship
-#   ecological                      BD goal status / 100
+#   ecological                      BD goal status / 100; trend from BD trend
 #   programs_regulations_investment program budgets (programs and LSP later)
 #   INDEX                           mean of the three category status scores
 #
@@ -23,7 +23,9 @@
 #      (all three needed).
 #   3. region_0 is the simple arithmetic mean of region_1 through region_9
 #      for each category.
-#   4. Trend is calc_trend() on each category's status series, including INDEX.
+#   4. Trend is calc_trend() on social, programs_regulations_investment, and
+#      INDEX status series. Ecological trend is BD trend from scores.csv as-is
+#      (region_1 through region_9 and region_0), not a status-window regression.
 #
 # Saved files:
 #   resilience_files.csv
@@ -213,6 +215,55 @@ read_bd_resilience_from_scores <- function(scores_path, layer_id) {
     round_numbers()
   
   list(data = filled, problem = NULL)
+}
+
+# BD trend from scores.csv, used as ecological resilience trend as-is.
+# Includes region_1 through region_9 and region_0. Score is not rescaled.
+read_bd_trend_from_scores <- function(scores_path) {
+  if (!file.exists(scores_path)) {
+    return(list(data = NULL, problem = "scores.csv was not found"))
+  }
+  
+  raw <- tryCatch(
+    {
+      data <- read_csv(scores_path, show_col_types = FALSE)
+      names(data) <- str_trim(names(data))
+      list(data = data, problem = NULL)
+    },
+    error = function(e) list(data = NULL, problem = "scores.csv could not be read")
+  )
+  if (!is.null(raw$problem)) {
+    return(raw)
+  }
+  
+  needed <- c("goal", "year", "region", "dimension", "score")
+  missing <- setdiff(needed, names(raw$data))
+  if (length(missing) > 0) {
+    return(list(
+      data = NULL,
+      problem = paste("scores.csv is missing columns:", paste(missing, collapse = ", "))
+    ))
+  }
+  
+  bd_regions <- c(goc_regions(), "region_0")
+  bd <- raw$data %>%
+    filter(
+      as.character(goal) == "BD",
+      as.character(dimension) == "trend",
+      as.character(region) %in% bd_regions
+    ) %>%
+    transmute(
+      region = standard_rgn_id(region),
+      year = as_year(year),
+      score = suppressWarnings(as.numeric(score))
+    ) %>%
+    filter(!is.na(region), region != "", !is.na(year))
+  
+  if (nrow(bd) == 0) {
+    return(list(data = NULL, problem = "no BD trend rows in scores.csv"))
+  }
+  
+  list(data = bd, problem = NULL)
 }
 
 # Turn one resilience table into rgn_id, year, score.
@@ -490,7 +541,8 @@ build_resilience <- function(
     n_trend_years = 5,
     catalog_file = here::here("resilience_files.csv"),
     layers_dir = here::here("resilience_layers"),
-    scores_file = here::here("resilience_scores.csv")
+    scores_file = here::here("resilience_scores.csv"),
+    ohi_scores_file = here::here("scores.csv")
 ) {
   if (!file.exists(catalog_file)) {
     stop("Resilience catalog was not found at ", catalog_file, call. = FALSE)
@@ -598,11 +650,13 @@ build_resilience <- function(
   
   status_all <- bind_rows(category_rows, index_status, region0_status)
   
-  # Trend for every category (including INDEX) and every region.
+  # Trend for social, programs_regulations_investment, and INDEX: calc_trend()
+  # on each status series. Ecological trend comes from BD in scores.csv.
   all_categories <- c(categories, "INDEX")
   all_regions <- c(regions, "region_0")
+  trend_categories <- setdiff(all_categories, "ecological")
   trend_rows <- list()
-  for (this_category in all_categories) {
+  for (this_category in trend_categories) {
     for (this_region in all_regions) {
       this_status <- status_all %>%
         filter(category == this_category, region == this_region) %>%
@@ -623,11 +677,42 @@ build_resilience <- function(
     }
   }
   
+  # Ecological trend: BD trend from scores.csv as-is (all regions, including
+  # region_0). Blank if scores.csv is missing or has no BD trend rows.
+  bd_trend <- read_bd_trend_from_scores(ohi_scores_file)
+  if (!is.null(bd_trend$problem)) {
+    warnings[[length(warnings) + 1]] <- tibble(
+      layer_id = "ecological_stability",
+      category = "ecological",
+      warning = bd_trend$problem
+    )
+    ecological_trend <- expand_grid(
+      category = "ecological",
+      year = scenario_years,
+      region = all_regions,
+      dimension = "trend",
+      score = NA_real_
+    )
+  } else {
+    ecological_trend <- expand_grid(
+      category = "ecological",
+      year = scenario_years,
+      region = all_regions,
+      dimension = "trend"
+    ) %>%
+      left_join(
+        bd_trend$data %>%
+          filter(year %in% scenario_years, region %in% all_regions) %>%
+          transmute(region, year, score),
+        by = c("region", "year")
+      )
+  }
+  
   # No status for that category-region-year means no trend either.
   status_lookup <- status_all %>%
     transmute(category, region, year, status_score = score)
   
-  trend_all <- bind_rows(trend_rows) %>%
+  trend_all <- bind_rows(trend_rows, ecological_trend) %>%
     left_join(status_lookup, by = c("category", "region", "year")) %>%
     mutate(score = if_else(is.na(status_score), NA_real_, score)) %>%
     select(category, year, region, dimension, score)
